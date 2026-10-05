@@ -476,11 +476,28 @@ export default function FinanceiroPage() {
                     return [
                       <tr key={m.id} className={`hover:bg-gray-50 ${m.status === 'pendente' ? 'bg-amber-50/40' : ''}`}>
                         <td className="px-3 py-2.5 text-gray-500 whitespace-nowrap text-xs md:text-sm">
-                          {fmtDate(m.data)}
-                          {m.data_vencimento && m.status === 'pendente' && (
-                            <div className={`text-[10px] mt-0.5 ${vencido ? 'text-red-500 font-semibold' : 'text-gray-400'}`}>
-                              {vencido ? '⚠' : ''} Venc. {fmtDate(m.data_vencimento)}
-                            </div>
+                          {m.tipo === 'entrada' ? (
+                            <>
+                              {m.status === 'pendente' && m.data_vencimento ? (
+                                <>
+                                  <div className={`font-medium ${vencido ? 'text-red-600 font-semibold' : 'text-gray-700'}`}>
+                                    {vencido ? '⚠ ' : ''}{fmtDate(m.data_vencimento)}
+                                  </div>
+                                  <div className="text-[10px] text-gray-400 mt-0.5">Lanç. {fmtDate(m.data)}</div>
+                                </>
+                              ) : (
+                                <>{fmtDate(m.data)}</>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              {fmtDate(m.data)}
+                              {m.data_vencimento && m.status === 'pendente' && (
+                                <div className={`text-[10px] mt-0.5 ${vencido ? 'text-red-500 font-semibold' : 'text-gray-400'}`}>
+                                  {vencido ? '⚠' : ''} Venc. {fmtDate(m.data_vencimento)}
+                                </div>
+                              )}
+                            </>
                           )}
                           <div className="sm:hidden mt-1">
                             {m.status === 'pendente'
