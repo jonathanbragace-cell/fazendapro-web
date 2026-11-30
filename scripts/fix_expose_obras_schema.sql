@@ -12,16 +12,8 @@
 -- CAUSA: o schema "obras" não está na lista de schemas expostos do PostgREST.
 --   A permissão USAGE já existe para authenticated/anon; falta só EXPOR na API.
 --
--- CORREÇÃO RECOMENDADA (mais segura, sem SQL):
+-- CORREÇÃO (feita pelo painel, sem SQL):
 --   Dashboard -> Project Settings -> API -> "Exposed schemas" -> adicionar
---   "obras" -> Save. O PostgREST recarrega sozinho.
---
--- ALTERNATIVA EM SQL (equivalente; altera a config do PostgREST e recarrega).
---   Mantém os schemas já expostos e acrescenta "obras".
--- ----------------------------------------------------------------------------
-alter role authenticator set pgrst.db_schemas = 'public, graphql_public, obras';
-notify pgrst, 'reload config';
-
--- Conferência (deve voltar a lista incluindo "obras"):
---   show pgrst.db_schemas;   -- (na role authenticator)
+--   "obras" (mantendo public e graphql_public) -> Save.
+--   O PostgREST recarrega sozinho; nenhum comando SQL é necessário.
 -- ============================================================================
