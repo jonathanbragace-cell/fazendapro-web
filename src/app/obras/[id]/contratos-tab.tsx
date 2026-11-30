@@ -169,6 +169,7 @@ function ContratoDetail({ projectId, contractId, canEdit, isAdmin, onBack }: {
 
   // diálogos
   const [addItem, setAddItem] = useState(false)
+  const [editItem, setEditItem] = useState<ContractItem | null>(null)
   const [statusAcao, setStatusAcao] = useState<null | { novo: string; titulo: string; pedeMotivo: boolean }>(null)
   const [novoAditivo, setNovoAditivo] = useState(false)
   const [decisaoAditivo, setDecisaoAditivo] = useState<null | { id: string; aprovar: boolean }>(null)
@@ -343,22 +344,33 @@ function ContratoDetail({ projectId, contractId, canEdit, isAdmin, onBack }: {
           <p className="text-sm text-gray-400 py-6 text-center">Nenhum item. {rascunho ? 'Adicione itens para ativar o contrato.' : ''}</p>
         ) : (
           <div className="divide-y divide-gray-100">
-            {items.map(i => (
-              <div key={i.id} className="px-4 py-2.5 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm text-gray-800 break-words">{i.descricao}</p>
-                  <p className="text-xs text-gray-500">{qtd(i.quantidade)} {i.unidade ?? ''} × {brl(i.preco_unitario)}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-medium text-gray-700">{brl(i.total)}</span>
-                  {rascunho && canEdit && (
-                    <button onClick={() => removerItem(i.id)} className="text-gray-300 hover:text-red-500" aria-label="Remover item">
-                      <Trash2 size={15} />
+            {items.map(i => {
+              const editavel = rascunho && canEdit
+              return (
+                <div key={i.id} className="px-4 py-2.5 flex items-start justify-between gap-3">
+                  {editavel ? (
+                    <button onClick={() => setEditItem(i)} className="min-w-0 text-left">
+                      <p className="text-sm text-gray-800 break-words">{i.descricao}</p>
+                      <p className="text-xs text-gray-500">{qtd(i.quantidade)} {i.unidade ?? ''} × {brl(i.preco_unitario)}</p>
+                      <p className="text-[11px] text-amber-700 mt-0.5">Toque para editar</p>
                     </button>
+                  ) : (
+                    <div className="min-w-0">
+                      <p className="text-sm text-gray-800 break-words">{i.descricao}</p>
+                      <p className="text-xs text-gray-500">{qtd(i.quantidade)} {i.unidade ?? ''} × {brl(i.preco_unitario)}</p>
+                    </div>
                   )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-medium text-gray-700">{brl(i.total)}</span>
+                    {editavel && (
+                      <button onClick={() => removerItem(i.id)} className="text-gray-300 hover:text-red-500" aria-label="Remover item">
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
         {!rascunho && (
@@ -452,6 +464,8 @@ function ContratoDetail({ projectId, contractId, canEdit, isAdmin, onBack }: {
 
       {addItem && <ContratoItemDialog projectId={projectId} contractId={contractId}
         onClose={() => setAddItem(false)} onSaved={() => { setAddItem(false); load() }} />}
+      {editItem && <ContratoItemDialog projectId={projectId} contractId={contractId} item={editItem}
+        onClose={() => setEditItem(null)} onSaved={() => { setEditItem(null); load() }} />}
       {statusAcao && <StatusDialog acao={statusAcao}
         onClose={() => setStatusAcao(null)} onConfirm={(com, mot) => mudarStatus(statusAcao.novo, com, mot)} />}
       {novoAditivo && <NovoAditivoDialog projectId={projectId} contractId={contractId}
@@ -559,13 +573,17 @@ function NovoContratoDialog({ projectId, onClose, onSaved }: { projectId: string
   )
 }
 
-function ContratoItemDialog({ projectId, contractId, onClose, onSaved }: {
-  projectId: string; contractId: string; onClose: () => void; onSaved: () => void
+function ContratoItemDialog({ projectId, contractId, item, onClose, onSaved }: {
+  projectId: string; contractId: string; item?: ContractItem; onClose: () => void; onSaved: () => void
 }) {
   const supabase = createClient()
+  const num = (n: number | null | undefined) => (n != null ? String(n).replace('.', ',') : '')
   const [leaves, setLeaves] = useState<Leaf[]>([])
-  const [budgetItemId, setBudgetItemId] = useState('')
-  const [form, setForm] = useState({ descricao: '', unidade: '', quantidade: '', preco_unitario: '' })
+  const [budgetItemId, setBudgetItemId] = useState(item?.budget_item_id ?? '')
+  const [form, setForm] = useState({
+    descricao: item?.descricao ?? '', unidade: item?.unidade ?? '',
+    quantidade: num(item?.quantidade), preco_unitario: num(item?.preco_unitario),
+  })
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState('')
   function setF(k: string, v: string) { setForm(p => ({ ...p, [k]: v })) }
@@ -586,11 +604,13 @@ function ContratoItemDialog({ projectId, contractId, onClose, onSaved }: {
     if (!budgetItemId) { setErro('Escolha o item do orçamento.'); return }
     if (!form.descricao.trim()) { setErro('A descrição é obrigatória.'); return }
     setSaving(true); setErro('')
-    const { error } = await supabase.schema('obras').from('contract_items').insert({
-      contract_id: contractId, project_id: projectId, budget_item_id: budgetItemId,
-      descricao: form.descricao.trim(), unidade: form.unidade.trim() || null,
+    const dados = {
+      budget_item_id: budgetItemId, descricao: form.descricao.trim(), unidade: form.unidade.trim() || null,
       quantidade: parseNum(form.quantidade), preco_unitario: parseNum(form.preco_unitario),
-    })
+    }
+    const { error } = item
+      ? await supabase.schema('obras').from('contract_items').update(dados).eq('id', item.id)
+      : await supabase.schema('obras').from('contract_items').insert({ contract_id: contractId, project_id: projectId, ...dados })
     if (error) { setErro(error.message); setSaving(false); return }
     setSaving(false); onSaved()
   }
@@ -598,7 +618,7 @@ function ContratoItemDialog({ projectId, contractId, onClose, onSaved }: {
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>Adicionar item</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{item ? 'Editar item' : 'Adicionar item'}</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-2">
           <div>
             <label className="text-xs font-medium text-gray-600 block mb-1">Item do orçamento *</label>
@@ -629,7 +649,7 @@ function ContratoItemDialog({ projectId, contractId, onClose, onSaved }: {
           <div className="flex gap-2 pt-1">
             <Button variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>
             <Button className="flex-1 bg-amber-600 hover:bg-amber-700 text-white" onClick={salvar} disabled={saving}>
-              {saving ? 'Salvando…' : 'Adicionar'}
+              {saving ? 'Salvando…' : (item ? 'Salvar' : 'Adicionar')}
             </Button>
           </div>
         </div>

@@ -48,6 +48,7 @@ export function MedicaoDetail({ projectId, contractId, measurementId, contractSt
   const [loading, setLoading] = useState(true)
   const [erro, setErro] = useState('')
   const [addItem, setAddItem] = useState(false)
+  const [editItem, setEditItem] = useState<MeasurementItem | null>(null)
   const [decisao, setDecisao] = useState<null | { aprovar: boolean }>(null)
   const [conferir, setConferir] = useState(false)
 
@@ -163,18 +164,29 @@ export function MedicaoDetail({ projectId, contractId, measurementId, contractSt
           <div className="divide-y divide-gray-100">
             {items.map(i => {
               const estorno = (i.quantidade_executada ?? 0) < 0
+              const editavel = rascunho && canEdit
+              const corpo = (
+                <>
+                  <p className="text-sm text-gray-800 break-words">{i.descricao}</p>
+                  <p className="text-xs text-gray-500">
+                    <span className={estorno ? 'text-red-600' : ''}>{estorno ? 'estorno ' : ''}{qtd(i.quantidade_executada)}</span>
+                    {' / '}{qtd(i.quantidade_contratada)} {i.unidade ?? ''} × {brl(i.preco_unitario)}
+                  </p>
+                </>
+              )
               return (
                 <div key={i.id} className="px-4 py-2.5 flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm text-gray-800 break-words">{i.descricao}</p>
-                    <p className="text-xs text-gray-500">
-                      <span className={estorno ? 'text-red-600' : ''}>{estorno ? 'estorno ' : ''}{qtd(i.quantidade_executada)}</span>
-                      {' / '}{qtd(i.quantidade_contratada)} {i.unidade ?? ''} × {brl(i.preco_unitario)}
-                    </p>
-                  </div>
+                  {editavel ? (
+                    <button onClick={() => setEditItem(i)} className="min-w-0 text-left">
+                      {corpo}
+                      <p className="text-[11px] text-amber-700 mt-0.5">Toque para editar</p>
+                    </button>
+                  ) : (
+                    <div className="min-w-0">{corpo}</div>
+                  )}
                   <div className="flex items-center gap-2 shrink-0">
                     <span className={`text-sm font-medium ${estorno ? 'text-red-600' : 'text-gray-700'}`}>{brl(i.total)}</span>
-                    {rascunho && canEdit && (
+                    {editavel && (
                       <button onClick={() => removerItem(i.id)} className="text-gray-300 hover:text-red-500" aria-label="Remover item">
                         <Trash2 size={15} />
                       </button>
@@ -221,6 +233,9 @@ export function MedicaoDetail({ projectId, contractId, measurementId, contractSt
       {addItem && <MedicaoItemDialog projectId={projectId} measurementId={measurementId} contractItems={contractItems}
         jaEscolhidos={items.map(i => i.contract_item_id)}
         onClose={() => setAddItem(false)} onSaved={() => { setAddItem(false); load() }} />}
+      {editItem && <MedicaoItemDialog projectId={projectId} measurementId={measurementId} contractItems={contractItems}
+        jaEscolhidos={items.filter(i => i.id !== editItem.id).map(i => i.contract_item_id)} item={editItem}
+        onClose={() => setEditItem(null)} onSaved={() => { setEditItem(null); load() }} />}
       {conferir && <ComentarioDialog titulo="Conferir medição"
         texto="Confira os itens medidos. Você pode deixar um comentário (opcional)."
         placeholder="Comentário da conferência (opcional)" exige={false} cls="bg-amber-600 hover:bg-amber-700"
@@ -234,14 +249,15 @@ export function MedicaoDetail({ projectId, contractId, measurementId, contractSt
   )
 }
 
-function MedicaoItemDialog({ projectId, measurementId, contractItems, jaEscolhidos, onClose, onSaved }: {
+function MedicaoItemDialog({ projectId, measurementId, contractItems, jaEscolhidos, item, onClose, onSaved }: {
   projectId: string; measurementId: string; contractItems: ContractItem[]; jaEscolhidos: string[]
-  onClose: () => void; onSaved: () => void
+  item?: MeasurementItem; onClose: () => void; onSaved: () => void
 }) {
   const supabase = createClient()
-  const [contractItemId, setContractItemId] = useState('')
-  const [quantidade, setQuantidade] = useState('')
-  const [estorno, setEstorno] = useState(false)
+  const num = (n: number | null | undefined) => (n != null ? String(Math.abs(n)).replace('.', ',') : '')
+  const [contractItemId, setContractItemId] = useState(item?.contract_item_id ?? '')
+  const [quantidade, setQuantidade] = useState(num(item?.quantidade_executada))
+  const [estorno, setEstorno] = useState((item?.quantidade_executada ?? 0) < 0)
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState('')
 
@@ -254,11 +270,13 @@ function MedicaoItemDialog({ projectId, measurementId, contractItems, jaEscolhid
     if (q === 0) { setErro('A quantidade executada não pode ser zero.'); return }
     setSaving(true); setErro('')
     // preço, quantidade contratada e item do orçamento vêm do contrato (trigger no banco).
-    const { error } = await supabase.schema('obras').from('measurement_items').insert({
-      measurement_id: measurementId, contract_item_id: sel.id, project_id: projectId,
-      descricao: sel.descricao, unidade: sel.unidade,
+    const dados = {
+      contract_item_id: sel.id, descricao: sel.descricao, unidade: sel.unidade,
       quantidade_executada: estorno ? -Math.abs(q) : q,
-    })
+    }
+    const { error } = item
+      ? await supabase.schema('obras').from('measurement_items').update(dados).eq('id', item.id)
+      : await supabase.schema('obras').from('measurement_items').insert({ measurement_id: measurementId, project_id: projectId, ...dados })
     if (error) { setErro(error.message); setSaving(false); return }
     setSaving(false); onSaved()
   }
@@ -266,7 +284,7 @@ function MedicaoItemDialog({ projectId, measurementId, contractItems, jaEscolhid
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>Adicionar item medido</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{item ? 'Editar item medido' : 'Adicionar item medido'}</DialogTitle></DialogHeader>
         <div className="space-y-3 pt-2">
           <label className="flex items-start gap-2 text-xs text-gray-600 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
             <input type="checkbox" checked={estorno} onChange={e => setEstorno(e.target.checked)} className="mt-0.5 rounded" />
@@ -301,7 +319,7 @@ function MedicaoItemDialog({ projectId, measurementId, contractItems, jaEscolhid
           <div className="flex gap-2 pt-1">
             <Button variant="outline" className="flex-1" onClick={onClose}>Cancelar</Button>
             <Button className="flex-1 bg-amber-600 hover:bg-amber-700 text-white" onClick={salvar} disabled={saving}>
-              {saving ? 'Salvando…' : 'Adicionar'}
+              {saving ? 'Salvando…' : (item ? 'Salvar' : 'Adicionar')}
             </Button>
           </div>
         </div>
