@@ -96,6 +96,23 @@ export const STATUS_ENTREGA: Record<string, string> = {
   completa: 'Completa',
 }
 
+// ---- Etapa 4 — Contratos, aditivos e medições ----------------------------
+
+export const STATUS_CONTRATO: Record<string, string> = {
+  rascunho: 'Rascunho',
+  ativo: 'Ativo',
+  suspenso: 'Suspenso',
+  encerrado: 'Encerrado',
+  cancelado: 'Cancelado',
+}
+
+export const STATUS_MEDICAO: Record<string, string> = {
+  rascunho: 'Rascunho',
+  conferida: 'Conferida',
+  aprovada: 'Aprovada',
+  recusada: 'Recusada',
+}
+
 /** Nome de exibição do fornecedor. */
 export function fornecedorNome(s?: { fantasia?: string | null; razao_social?: string | null } | null): string {
   if (!s) return '—'
