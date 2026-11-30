@@ -255,98 +255,191 @@ function Comparativo({
   const decidido = !!escolhida
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
-      <table className="w-full text-xs border-collapse">
-        <thead>
-          <tr className="border-b border-gray-100">
-            <th className="text-left font-medium text-gray-400 px-3 py-2 sticky left-0 bg-white z-10 min-w-[120px]">Fornecedor</th>
-            {quotes.map(q => {
-              const best = q.id === cheapestId
-              const chosen = q.status === 'escolhida'
-              const refused = q.status === 'recusada'
-              return (
-                <th key={q.id} className={`px-3 py-2 min-w-[150px] align-bottom ${best ? 'bg-green-50' : ''} ${refused ? 'opacity-50' : ''}`}>
-                  <div className="font-semibold text-gray-900 break-words">{fornecedorNome(q.suppliers)}</div>
-                  <div className="mt-0.5 flex flex-wrap gap-1 justify-start">
-                    {best && <span className="inline-flex items-center gap-0.5 text-[10px] text-green-700 bg-green-100 rounded px-1.5 py-0.5"><Trophy size={10} /> Mais barata</span>}
-                    <span className={`inline-flex text-[10px] rounded px-1.5 py-0.5 ${chosen ? 'bg-amber-100 text-amber-700' : refused ? 'bg-gray-100 text-gray-500' : 'bg-blue-50 text-blue-700'}`}>
-                      {STATUS_COTACAO[q.status] ?? q.status}
-                    </span>
+    <>
+      {/* CELULAR: cartões empilhados, um por fornecedor — sem rolagem horizontal */}
+      <div className="md:hidden space-y-3">
+        {quotes.map(q => {
+          const best = q.id === cheapestId
+          const chosen = q.status === 'escolhida'
+          const refused = q.status === 'recusada'
+          return (
+            <div key={q.id} className={`rounded-xl border shadow-sm overflow-hidden ${best ? 'border-green-300' : 'border-gray-200'} ${refused ? 'opacity-60' : ''}`}>
+              {/* Topo: fornecedor + valor final em destaque */}
+              <div className={`px-4 py-3 ${best ? 'bg-green-50' : 'bg-white'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-gray-900 break-words">{fornecedorNome(q.suppliers)}</p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {best && <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-green-700 bg-green-100 rounded px-1.5 py-0.5"><Trophy size={10} /> Menor valor</span>}
+                      <span className={`inline-flex text-[10px] rounded px-1.5 py-0.5 ${chosen ? 'bg-amber-100 text-amber-700' : refused ? 'bg-gray-100 text-gray-500' : 'bg-blue-50 text-blue-700'}`}>
+                        {STATUS_COTACAO[q.status] ?? q.status}
+                      </span>
+                    </div>
                   </div>
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
-        <tbody className="text-gray-700">
-          {/* Linha por item: preço unit + marca/especificação */}
-          {items.map(it => (
-            <tr key={it.id} className="border-b border-gray-50">
-              <td className="px-3 py-2 sticky left-0 bg-white text-gray-500 align-top">
-                <div className="break-words">{it.descricao ?? '—'}</div>
-                <div className="text-[10px] text-gray-400">{qtd(it.quantidade)} {it.unidade ?? ''}</div>
-              </td>
+                  <div className="text-right shrink-0">
+                    <p className="text-[10px] text-gray-400 leading-none">Valor final</p>
+                    <p className={`text-base font-bold mt-0.5 ${best ? 'text-green-800' : 'text-gray-900'}`}>{brl(q.valor_final)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Uma informação por linha */}
+              <dl className="px-4 border-t border-gray-100 bg-white divide-y divide-gray-50">
+                <LinhaCard label="Subtotal itens" valor={brl(q.itens_total)} />
+                <LinhaCard label="Frete" valor={brl(q.frete)} />
+                <LinhaCard label="Desconto" valor={q.desconto ? `− ${brl(q.desconto)}` : brl(0)} />
+                <LinhaCard label="Prazo entrega" valor={q.prazo_entrega_dias ? `${q.prazo_entrega_dias} dias` : '—'} />
+                <LinhaCard label="Pagamento" valor={q.condicoes_pagamento || '—'} />
+                <LinhaCard label="Validade" valor={q.validade ? new Date(q.validade + 'T00:00').toLocaleDateString('pt-BR') : '—'} />
+              </dl>
+
+              {/* Itens: descrição, marca, especificação e preço — um por linha */}
+              <div className="px-4 py-2.5 border-t border-gray-100 bg-white space-y-2">
+                <p className="text-[11px] font-medium text-gray-500">Itens</p>
+                {items.map(it => {
+                  const x = qi(q, it.id)
+                  return (
+                    <div key={it.id} className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs text-gray-800 break-words">{it.descricao ?? '—'}</p>
+                        {x?.marca && <p className="text-[10px] text-gray-500">Marca: {x.marca}</p>}
+                        {x?.especificacao && <p className="text-[10px] text-gray-400 break-words">{x.especificacao}</p>}
+                      </div>
+                      <span className="text-xs font-medium text-gray-900 shrink-0">{x ? brl(x.preco_unitario) : '—'}</span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Justificativa/comentário da escolhida */}
+              {chosen && (q.justificativa_escolha || q.decisao_comentario) && (
+                <div className="px-4 py-2 border-t border-amber-100 bg-amber-50/60 text-[11px] text-amber-800">
+                  {q.justificativa_escolha && <div><b>Justificativa:</b> {q.justificativa_escolha}</div>}
+                  {q.decisao_comentario && <div><b>Comentário:</b> {q.decisao_comentario}</div>}
+                </div>
+              )}
+
+              {/* Rodapé: Escolher/Recusar — só administrador/diretor, enquanto nenhuma escolhida */}
+              {isAdmin && podeEditar && !decidido && (
+                <div className="px-4 py-2.5 border-t border-gray-100 bg-white flex gap-2">
+                  <button onClick={() => onDecidir(q, 'escolher')}
+                    className="flex-1 inline-flex items-center justify-center gap-1 text-xs font-medium rounded-md px-2 py-1.5 bg-amber-600 text-white hover:bg-amber-700">
+                    <Check size={13} /> Escolher
+                  </button>
+                  <button onClick={() => onDecidir(q, 'recusar')}
+                    className="flex-1 inline-flex items-center justify-center gap-1 text-xs font-medium rounded-md px-2 py-1.5 border border-gray-200 text-gray-600 hover:bg-gray-50">
+                    <X size={13} /> Recusar
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* COMPUTADOR: tabela comparativa, sem rolagem horizontal */}
+      <div className="hidden md:block bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <table className="w-full text-xs border-collapse table-fixed">
+          <thead>
+            <tr className="border-b border-gray-100">
+              <th className="text-left font-medium text-gray-400 px-3 py-2 align-bottom">Fornecedor</th>
               {quotes.map(q => {
-                const x = qi(q, it.id)
+                const best = q.id === cheapestId
+                const chosen = q.status === 'escolhida'
+                const refused = q.status === 'recusada'
                 return (
-                  <td key={q.id} className={`px-3 py-2 align-top ${q.id === cheapestId ? 'bg-green-50/50' : ''}`}>
-                    {x ? (
-                      <>
-                        <div className="font-medium text-gray-900">{brl(x.preco_unitario)}</div>
-                        {x.marca && <div className="text-[10px] text-gray-500">Marca: {x.marca}</div>}
-                        {x.especificacao && <div className="text-[10px] text-gray-400 break-words">{x.especificacao}</div>}
-                      </>
-                    ) : <span className="text-gray-300">—</span>}
-                  </td>
+                  <th key={q.id} className={`px-3 py-2 align-bottom ${best ? 'bg-green-50' : ''} ${refused ? 'opacity-50' : ''}`}>
+                    <div className="font-semibold text-gray-900 break-words">{fornecedorNome(q.suppliers)}</div>
+                    <div className="mt-0.5 flex flex-wrap gap-1 justify-start">
+                      {best && <span className="inline-flex items-center gap-0.5 text-[10px] text-green-700 bg-green-100 rounded px-1.5 py-0.5"><Trophy size={10} /> Menor valor</span>}
+                      <span className={`inline-flex text-[10px] rounded px-1.5 py-0.5 ${chosen ? 'bg-amber-100 text-amber-700' : refused ? 'bg-gray-100 text-gray-500' : 'bg-blue-50 text-blue-700'}`}>
+                        {STATUS_COTACAO[q.status] ?? q.status}
+                      </span>
+                    </div>
+                  </th>
                 )
               })}
             </tr>
-          ))}
-          <LinhaResumo label="Subtotal itens" quotes={quotes} cheapestId={cheapestId} get={q => brl(q.itens_total)} />
-          <LinhaResumo label="Frete" quotes={quotes} cheapestId={cheapestId} get={q => brl(q.frete)} />
-          <LinhaResumo label="Desconto" quotes={quotes} cheapestId={cheapestId} get={q => q.desconto ? `− ${brl(q.desconto)}` : brl(0)} />
-          <LinhaResumo label="Prazo entrega" quotes={quotes} cheapestId={cheapestId} get={q => q.prazo_entrega_dias ? `${q.prazo_entrega_dias} dias` : '—'} />
-          <LinhaResumo label="Pagamento" quotes={quotes} cheapestId={cheapestId} get={q => q.condicoes_pagamento || '—'} />
-          <LinhaResumo label="Validade" quotes={quotes} cheapestId={cheapestId} get={q => q.validade ? new Date(q.validade + 'T00:00').toLocaleDateString('pt-BR') : '—'} />
-          <tr className="border-t border-gray-200 bg-gray-50/60">
-            <td className="px-3 py-2.5 sticky left-0 bg-gray-50 font-semibold text-gray-700">Valor final</td>
-            {quotes.map(q => (
-              <td key={q.id} className={`px-3 py-2.5 font-bold ${q.id === cheapestId ? 'bg-green-100 text-green-800' : 'text-gray-900'} ${q.status === 'recusada' ? 'opacity-50' : ''}`}>
-                {brl(q.valor_final)}
-              </td>
+          </thead>
+          <tbody className="text-gray-700">
+            {/* Linha por item: preço unit + marca/especificação */}
+            {items.map(it => (
+              <tr key={it.id} className="border-b border-gray-50">
+                <td className="px-3 py-2 text-gray-500 align-top">
+                  <div className="break-words">{it.descricao ?? '—'}</div>
+                  <div className="text-[10px] text-gray-400">{qtd(it.quantidade)} {it.unidade ?? ''}</div>
+                </td>
+                {quotes.map(q => {
+                  const x = qi(q, it.id)
+                  return (
+                    <td key={q.id} className={`px-3 py-2 align-top ${q.id === cheapestId ? 'bg-green-50/50' : ''}`}>
+                      {x ? (
+                        <>
+                          <div className="font-medium text-gray-900">{brl(x.preco_unitario)}</div>
+                          {x.marca && <div className="text-[10px] text-gray-500">Marca: {x.marca}</div>}
+                          {x.especificacao && <div className="text-[10px] text-gray-400 break-words">{x.especificacao}</div>}
+                        </>
+                      ) : <span className="text-gray-300">—</span>}
+                    </td>
+                  )
+                })}
+              </tr>
             ))}
-          </tr>
-          {/* Ações — só administrador/diretor, enquanto nenhuma escolhida */}
-          {isAdmin && podeEditar && !decidido && (
-            <tr>
-              <td className="px-3 py-2 sticky left-0 bg-white" />
+            <LinhaResumo label="Subtotal itens" quotes={quotes} cheapestId={cheapestId} get={q => brl(q.itens_total)} />
+            <LinhaResumo label="Frete" quotes={quotes} cheapestId={cheapestId} get={q => brl(q.frete)} />
+            <LinhaResumo label="Desconto" quotes={quotes} cheapestId={cheapestId} get={q => q.desconto ? `− ${brl(q.desconto)}` : brl(0)} />
+            <LinhaResumo label="Prazo entrega" quotes={quotes} cheapestId={cheapestId} get={q => q.prazo_entrega_dias ? `${q.prazo_entrega_dias} dias` : '—'} />
+            <LinhaResumo label="Pagamento" quotes={quotes} cheapestId={cheapestId} get={q => q.condicoes_pagamento || '—'} />
+            <LinhaResumo label="Validade" quotes={quotes} cheapestId={cheapestId} get={q => q.validade ? new Date(q.validade + 'T00:00').toLocaleDateString('pt-BR') : '—'} />
+            <tr className="border-t border-gray-200 bg-gray-50/60">
+              <td className="px-3 py-2.5 font-semibold text-gray-700">Valor final</td>
               {quotes.map(q => (
-                <td key={q.id} className="px-3 py-2">
-                  <div className="flex flex-col gap-1">
-                    <button onClick={() => onDecidir(q, 'escolher')}
-                      className="inline-flex items-center justify-center gap-1 text-[11px] font-medium rounded-md px-2 py-1 bg-amber-600 text-white hover:bg-amber-700">
-                      <Check size={12} /> Escolher
-                    </button>
-                    <button onClick={() => onDecidir(q, 'recusar')}
-                      className="inline-flex items-center justify-center gap-1 text-[11px] font-medium rounded-md px-2 py-1 border border-gray-200 text-gray-600 hover:bg-gray-50">
-                      <X size={12} /> Recusar
-                    </button>
-                  </div>
+                <td key={q.id} className={`px-3 py-2.5 font-bold ${q.id === cheapestId ? 'bg-green-100 text-green-800' : 'text-gray-900'} ${q.status === 'recusada' ? 'opacity-50' : ''}`}>
+                  {brl(q.valor_final)}
                 </td>
               ))}
             </tr>
-          )}
-          {/* Justificativa/comentário da escolhida */}
-          {escolhida && (escolhida.justificativa_escolha || escolhida.decisao_comentario) && (
-            <tr>
-              <td colSpan={quotes.length + 1} className="px-3 py-2 bg-amber-50/60 text-[11px] text-amber-800">
-                {escolhida.justificativa_escolha && <div><b>Justificativa:</b> {escolhida.justificativa_escolha}</div>}
-                {escolhida.decisao_comentario && <div><b>Comentário:</b> {escolhida.decisao_comentario}</div>}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            {/* Ações — só administrador/diretor, enquanto nenhuma escolhida */}
+            {isAdmin && podeEditar && !decidido && (
+              <tr>
+                <td className="px-3 py-2" />
+                {quotes.map(q => (
+                  <td key={q.id} className="px-3 py-2">
+                    <div className="flex flex-col gap-1">
+                      <button onClick={() => onDecidir(q, 'escolher')}
+                        className="inline-flex items-center justify-center gap-1 text-[11px] font-medium rounded-md px-2 py-1 bg-amber-600 text-white hover:bg-amber-700">
+                        <Check size={12} /> Escolher
+                      </button>
+                      <button onClick={() => onDecidir(q, 'recusar')}
+                        className="inline-flex items-center justify-center gap-1 text-[11px] font-medium rounded-md px-2 py-1 border border-gray-200 text-gray-600 hover:bg-gray-50">
+                        <X size={12} /> Recusar
+                      </button>
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            )}
+            {/* Justificativa/comentário da escolhida */}
+            {escolhida && (escolhida.justificativa_escolha || escolhida.decisao_comentario) && (
+              <tr>
+                <td colSpan={quotes.length + 1} className="px-3 py-2 bg-amber-50/60 text-[11px] text-amber-800">
+                  {escolhida.justificativa_escolha && <div><b>Justificativa:</b> {escolhida.justificativa_escolha}</div>}
+                  {escolhida.decisao_comentario && <div><b>Comentário:</b> {escolhida.decisao_comentario}</div>}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+function LinhaCard({ label, valor }: { label: string; valor: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-2">
+      <dt className="text-xs text-gray-500">{label}</dt>
+      <dd className="text-xs font-medium text-gray-800 text-right break-words">{valor}</dd>
     </div>
   )
 }
