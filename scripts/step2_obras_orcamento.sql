@@ -1,16 +1,21 @@
 -- ============================================================================
 -- Etapa 2 — Orçamento analítico (schema "obras")
 -- ============================================================================
--- Escopo (seção 4 + parte da 5): hierarquia editável OBRA > ETAPA > SUBETAPA >
---   SERVIÇO > ITEM > INSUMO; itens completos; ambientes; centros de custo por
---   obra; quantitativos; versões (original congelado + alterações/extras =
---   atualizado); orçado atualizado, % físico e contingência CALCULADOS NO BANCO;
---   seed editável das 21 etapas; auditoria; RLS por módulo + membro da obra.
+-- Este arquivo reflete o estado REALMENTE APLICADO no banco (produção, projeto
+-- "fazenda pro"), aplicado por fora em transação única, com 3 correções e 1
+-- decisão sobre a primeira versão:
+--   (1) budget_changes: coluna aprovado_por + constraint bc_aprovado_exige_cliente
+--       (status 'aprovado' exige aprovado_por_cliente = true).
+--   (2) contingency_movements: constraints cm_justificativa_obrigatoria,
+--       cm_valor_nao_zero, cm_aprovado_exige_item.
+--   (3) v_budget_leaf: orçado atualizado = total + alterações/extras aprovados
+--       + contingência aprovada para o item (DECISÃO: uso de contingência é
+--       transferência para o item — opção A).
+--   + Guardas por trigger (fn_guard_budget_versions, fn_guard_budget_items,
+--     fn_guard_decisao) e políticas de escrita sem DELETE em alteração/extra e
+--     contingência (bc_insert/bc_update, cm_insert/cm_update).
 --
 -- Tudo no schema "obras". Nada no public. Aditivo — não altera fazenda nem Etapa 1.
---
--- Escrita do núcleo do orçamento: admin/diretor (global) OU engenheiro/arquiteto
---   DAQUELA obra. Catálogos globais (environments/wbs): só admin/diretor.
 -- Views com security_invoker = true: o RLS do usuário vale (não vaza entre obras).
 -- ============================================================================
 
@@ -163,7 +168,8 @@ create index on obras.budget_items (budget_version_id);
 -- ----------------------------------------------------------------------------
 -- 6. Alterações e extras do cliente — seção 4, item 6
 --    Só entram no "atualizado" quando status='aprovado'.
---    (ligam-se a um item folha; extra de escopo novo cria um item + registro aqui)
+--    CORREÇÃO (1): coluna aprovado_por + bc_aprovado_exige_cliente (aprovar
+--    exige "aprovado pelo cliente" = true). Sem DELETE (ver políticas e guardas).
 -- ----------------------------------------------------------------------------
 create table obras.budget_changes (
   id                   uuid primary key default gen_random_uuid(),
@@ -178,14 +184,18 @@ create table obras.budget_changes (
   responsavel          uuid references auth.users(id) on delete set null,
   status               text not null default 'pendente' check (status in ('pendente','aprovado','recusado')),
   aprovado_por_cliente boolean not null default false,
+  aprovado_por         uuid references auth.users(id) on delete set null,
   aprovado_em          timestamptz,
-  created_at           timestamptz not null default now()
+  created_at           timestamptz not null default now(),
+  constraint bc_aprovado_exige_cliente check (status <> 'aprovado' or aprovado_por_cliente)
 );
 create index on obras.budget_changes (project_id);
 create index on obras.budget_changes (budget_item_id);
 
 -- ----------------------------------------------------------------------------
 -- 7. Contingência por obra — seção 5, item 9
+--    CORREÇÃO (2): justificativa obrigatória (não-vazia), valor != 0, e aprovar
+--    exige um item do orçamento (uso = transferência para o item).
 -- ----------------------------------------------------------------------------
 create table obras.contingency (
   id            uuid primary key default gen_random_uuid(),
@@ -200,11 +210,14 @@ create table obras.contingency_movements (
   project_id     uuid not null references obras.projects(id) on delete cascade,
   budget_item_id uuid references obras.budget_items(id) on delete set null,
   valor          numeric(18,2) not null,
-  justificativa  text not null,                  -- obrigatória
+  justificativa  text not null,
   status         text not null default 'pendente' check (status in ('pendente','aprovado','recusado')),
   aprovado_por   uuid references auth.users(id) on delete set null,
   aprovado_em    timestamptz,
-  created_at     timestamptz not null default now()
+  created_at     timestamptz not null default now(),
+  constraint cm_justificativa_obrigatoria check (length(btrim(justificativa)) > 0),
+  constraint cm_valor_nao_zero            check (valor <> 0),
+  constraint cm_aprovado_exige_item       check (status <> 'aprovado' or budget_item_id is not null)
 );
 create index on obras.contingency_movements (project_id);
 
@@ -225,17 +238,21 @@ $$;
 -- ----------------------------------------------------------------------------
 
 -- 9.1 Folhas (itens sem filhos): orçado original, orçado atualizado e % físico.
---     orçado atualizado = total + alterações/extras APROVADOS do item.
+--     DECISÃO (3): orçado atualizado = total
+--       + alterações/extras APROVADOS do item
+--       + contingência APROVADA transferida para o item.
 create or replace view obras.v_budget_leaf
   with (security_invoker = true) as
 select
   bi.id,
   bi.project_id,
   bi.total as orcado_original,
-  bi.total + coalesce((
-    select sum(bc.diferenca) from obras.budget_changes bc
-    where bc.budget_item_id = bi.id and bc.status = 'aprovado'
-  ), 0) as orcado_atualizado,
+  bi.total
+    + coalesce((select sum(bc.diferenca) from obras.budget_changes bc
+                where bc.budget_item_id = bi.id and bc.status = 'aprovado'), 0)
+    + coalesce((select sum(cm.valor) from obras.contingency_movements cm
+                where cm.budget_item_id = bi.id and cm.status = 'aprovado'), 0)
+    as orcado_atualizado,
   bi.percent_fisico
 from obras.budget_items bi
 where not exists (select 1 from obras.budget_items c where c.parent_id = bi.id);
@@ -245,11 +262,9 @@ where not exists (select 1 from obras.budget_items c where c.parent_id = bi.id);
 create or replace view obras.v_budget_items
   with (security_invoker = true) as
 with recursive anc as (
-  -- cada folha é descendente de si mesma
   select l.id as ancestor_id, l.orcado_original as oo, l.orcado_atualizado as oa, l.percent_fisico as pf
   from obras.v_budget_leaf l
   union all
-  -- sobe um nível por iteração, propagando o valor da folha até a raiz
   select bi.parent_id, a.oo, a.oa, a.pf
   from anc a
   join obras.budget_items bi on bi.id = a.ancestor_id
@@ -302,8 +317,7 @@ left join (
 
 -- 9.4 Quantitativos por item (seção 4, item 5). Previsto já pronto; os demais
 --     (cotado/contratado/comprado/recebido/utilizado) são 0 por enquanto e
---     serão preenchidos via CREATE OR REPLACE nas Etapas 3 (cotações/compras)
---     e 4 (contratos). restante = previsto - utilizado.
+--     serão preenchidos via CREATE OR REPLACE nas Etapas 3 e 4.
 create or replace view obras.v_budget_item_quant
   with (security_invoker = true) as
 select
@@ -319,7 +333,92 @@ select
 from obras.budget_items bi;
 
 -- ----------------------------------------------------------------------------
--- 10. Auditoria (reutiliza obras.fn_audit da Etapa 1). Criada DEPOIS dos seeds
+-- 10. GUARDAS (regras no banco) — triggers BEFORE
+-- ----------------------------------------------------------------------------
+
+-- 10.1 Versão congelada não volta a rascunho nem é apagada; congelar grava data.
+create or replace function obras.fn_guard_budget_versions() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.status = 'congelado' then raise exception 'Orçamento congelado não pode ser apagado.'; end if;
+    return old;
+  end if;
+  if old.status = 'congelado' and new.status <> 'congelado' then
+    raise exception 'Orçamento congelado não pode voltar a rascunho.';
+  end if;
+  if new.status = 'congelado' and old.status <> 'congelado' then
+    new.congelado_em := now();
+  end if;
+  return new;
+end $$;
+
+-- 10.2 Com orçamento congelado: item não muda quantidade/preço/posição, não é
+--      apagado, e item novo entra com valor zero (o valor vem pelo extra).
+create or replace function obras.fn_guard_budget_items() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+declare v_congelado boolean;
+begin
+  select exists (select 1 from obras.budget_versions v
+                 where v.project_id = coalesce(new.project_id, old.project_id)
+                   and v.status = 'congelado')
+    into v_congelado;
+  if not v_congelado then
+    return case when tg_op = 'DELETE' then old else new end;
+  end if;
+  if tg_op = 'DELETE' then
+    raise exception 'Orçamento congelado: item não pode ser apagado. Use alteração/extra.';
+  elsif tg_op = 'INSERT' then
+    if coalesce(new.quantidade,0) * coalesce(new.preco_unitario,0) <> 0 then
+      raise exception 'Orçamento congelado: item novo entra com valor zero; o valor vem pelo extra aprovado.';
+    end if;
+  else
+    if new.quantidade is distinct from old.quantidade
+       or new.preco_unitario is distinct from old.preco_unitario
+       or new.project_id is distinct from old.project_id
+       or new.parent_id is distinct from old.parent_id then
+      raise exception 'Orçamento congelado: quantidade, preço e posição não mudam. Use alteração/extra.';
+    end if;
+  end if;
+  return new;
+end $$;
+
+-- 10.3 Decisão (alteração/extra e contingência): nunca apaga; decidido fica
+--      imutável; só administrador/diretor aprova ou recusa; grava aprovado_por
+--      e aprovado_em; item escolhido tem de ser da mesma obra.
+create or replace function obras.fn_guard_decisao() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+declare v_item_project uuid;
+begin
+  if tg_op = 'DELETE' then
+    raise exception 'Registro não pode ser apagado. Correção = estorno com motivo.';
+  end if;
+  if tg_op = 'UPDATE' and old.status <> 'pendente' then
+    raise exception 'Registro já decidido (%) não pode ser alterado. Correção = estorno com motivo.', old.status;
+  end if;
+  if new.budget_item_id is not null then
+    select project_id into v_item_project from obras.budget_items where id = new.budget_item_id;
+    if v_item_project is distinct from new.project_id then
+      raise exception 'O item do orçamento pertence a outra obra.';
+    end if;
+  end if;
+  if new.status <> 'pendente' then
+    if auth.uid() is not null and not obras.is_admin() then
+      raise exception 'Só administrador ou diretor aprova ou recusa.';
+    end if;
+    new.aprovado_por := coalesce(new.aprovado_por, auth.uid());
+    new.aprovado_em  := coalesce(new.aprovado_em, now());
+  end if;
+  return new;
+end $$;
+
+create trigger trg_guard_budget_versions       before delete or update              on obras.budget_versions       for each row execute function obras.fn_guard_budget_versions();
+create trigger trg_guard_budget_items          before insert or update or delete    on obras.budget_items          for each row execute function obras.fn_guard_budget_items();
+create trigger trg_guard_budget_changes        before insert or update or delete    on obras.budget_changes        for each row execute function obras.fn_guard_decisao();
+create trigger trg_guard_contingency_movements before insert or update or delete    on obras.contingency_movements for each row execute function obras.fn_guard_decisao();
+
+-- ----------------------------------------------------------------------------
+-- 11. Auditoria (reutiliza obras.fn_audit da Etapa 1). Criada DEPOIS dos seeds
 --     para não auditar as linhas de seed de ambientes/WBS.
 -- ----------------------------------------------------------------------------
 create trigger trg_audit_environments          after insert or update or delete on obras.environments          for each row execute function obras.fn_audit();
@@ -332,12 +431,12 @@ create trigger trg_audit_contingency           after insert or update or delete 
 create trigger trg_audit_contingency_movements after insert or update or delete on obras.contingency_movements for each row execute function obras.fn_audit();
 
 -- ----------------------------------------------------------------------------
--- 11. RLS
+-- 12. RLS
 --     Leitura: usuário do módulo + membro da obra (catálogos globais: qualquer
---              usuário do módulo). Cliente (portal) entra na Etapa 9 via
---              visivel_cliente + obras.is_client_of(project_id).
+--              usuário do módulo). Cliente (portal) entra na Etapa 9.
 --     Escrita núcleo do orçamento: obras.pode_editar_orcamento(project_id).
---     Escrita catálogos globais (environments/wbs): obras.is_admin().
+--     Alteração/extra e contingência: INSERT + UPDATE (SEM DELETE) — CORREÇÃO.
+--     Catálogos globais (environments/wbs): obras.is_admin().
 -- ----------------------------------------------------------------------------
 alter table obras.environments           enable row level security;
 alter table obras.cost_centers           enable row level security;
@@ -369,9 +468,12 @@ create policy bi_read  on obras.budget_items for select to authenticated
 create policy bi_write on obras.budget_items for all to authenticated
   using (obras.pode_editar_orcamento(project_id)) with check (obras.pode_editar_orcamento(project_id));
 
-create policy bc_read  on obras.budget_changes for select to authenticated
+-- Alteração/extra: sem DELETE (correção = estorno; guardado por fn_guard_decisao)
+create policy bc_read   on obras.budget_changes for select to authenticated
   using (obras.has_obras() and obras.is_member(project_id));
-create policy bc_write on obras.budget_changes for all to authenticated
+create policy bc_insert on obras.budget_changes for insert to authenticated
+  with check (obras.pode_editar_orcamento(project_id));
+create policy bc_update on obras.budget_changes for update to authenticated
   using (obras.pode_editar_orcamento(project_id)) with check (obras.pode_editar_orcamento(project_id));
 
 create policy cont_read  on obras.contingency for select to authenticated
@@ -379,19 +481,21 @@ create policy cont_read  on obras.contingency for select to authenticated
 create policy cont_write on obras.contingency for all to authenticated
   using (obras.pode_editar_orcamento(project_id)) with check (obras.pode_editar_orcamento(project_id));
 
-create policy cm_read  on obras.contingency_movements for select to authenticated
+-- Contingência (movimentos): sem DELETE
+create policy cm_read   on obras.contingency_movements for select to authenticated
   using (obras.has_obras() and obras.is_member(project_id));
-create policy cm_write on obras.contingency_movements for all to authenticated
+create policy cm_insert on obras.contingency_movements for insert to authenticated
+  with check (obras.pode_editar_orcamento(project_id));
+create policy cm_update on obras.contingency_movements for update to authenticated
   using (obras.pode_editar_orcamento(project_id)) with check (obras.pode_editar_orcamento(project_id));
 
 commit;
 
 -- ============================================================================
 -- NOTAS
--- - "Nada financeiro é apagado": correção de alteração/extra e de contingência =
---   registrar estorno com motivo (status 'recusado' + novo registro). A auditoria
---   guarda cada operação. A proibição dura de DELETE efetivo entra na Etapa 5
---   (financeiro), onde o lançamento é de origem única.
+-- - "Nada financeiro é apagado": fn_guard_decisao impede DELETE e a edição de
+--   registros já decididos em alteração/extra e contingência. Correção = estorno
+--   com motivo (novo registro).
 -- - Cliente: a leitura pelo portal (visivel_cliente + is_client_of, sem custo
---   interno não autorizado) é adicionada na Etapa 9, quando o portal é construído.
+--   interno não autorizado) é adicionada na Etapa 9.
 -- ============================================================================
