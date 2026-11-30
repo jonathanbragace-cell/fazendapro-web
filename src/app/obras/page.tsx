@@ -1,25 +1,38 @@
-import Link from 'next/link'
-import { ArrowLeft, HardHat } from 'lucide-react'
+import { createClient } from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
+import { ObrasManager } from './obras-manager'
 
 export const dynamic = 'force-dynamic'
 
-export default function ObrasHome() {
+export default async function ObrasHome() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+
+  // Papel no módulo (administrador/diretor podem criar obras e aprovar)
+  const { data: me } = await supabase
+    .schema('obras')
+    .from('users')
+    .select('role_code, ativo')
+    .eq('id', user.id)
+    .maybeSingle()
+  const isAdmin = !!me?.ativo && ['administrador', 'diretor'].includes(me?.role_code ?? '')
+
+  const { data: obras } = await supabase
+    .schema('obras')
+    .from('projects')
+    .select('id, nome, cidade, uf, status')
+    .order('created_at', { ascending: false })
+
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center px-5 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-amber-600 flex items-center justify-center mb-4">
-        <HardHat size={28} className="text-white" />
+    <div className="min-h-screen bg-gray-50">
+      <div className="px-4 py-5 max-w-2xl mx-auto">
+        <div className="mb-5">
+          <h1 className="text-xl font-bold text-gray-900">Obras</h1>
+          <p className="text-sm text-gray-400">Administração de obras por regime de administração</p>
+        </div>
+        <ObrasManager obras={obras ?? []} isAdmin={isAdmin} />
       </div>
-      <h1 className="text-xl font-bold text-gray-900">Módulo de Obras</h1>
-      <p className="text-gray-500 text-sm mt-1 max-w-xs">
-        Em construção. As telas de orçamento, compras, medições e financeiro chegam nas
-        próximas etapas.
-      </p>
-      <Link
-        href="/modulos"
-        className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-green-700 hover:text-green-800"
-      >
-        <ArrowLeft size={16} /> Voltar aos módulos
-      </Link>
     </div>
   )
 }
