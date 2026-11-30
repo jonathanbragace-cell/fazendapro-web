@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import {
   LayoutDashboard, GitFork, Scale, Heart, ShieldPlus,
-  Wallet, Package, BarChart3, LogOut, Menu, X, Users, Droplets, Tag, ChevronDown, Check, MapPin,
+  Wallet, Package, BarChart3, LogOut, Menu, X, Users, Droplets, Tag, ChevronDown, Check, MapPin, LayoutGrid,
 } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
@@ -79,6 +79,7 @@ export function Sidebar() {
   const supabase = createClient()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [cargo, setCargo] = useState<string>('admin')
+  const [multiModulo, setMultiModulo] = useState(false)
   const [fazendas, setFazendas] = useState<Fazenda[]>([])
   const [selectedFazendaId, setSelectedFazendaId] = useState<string>('')
   const [showFazendaPicker, setShowFazendaPicker] = useState(false)
@@ -89,11 +90,13 @@ export function Sidebar() {
     async function init() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
-      const [{ data: profile }, { data: fazs }] = await Promise.all([
+      const [{ data: profile }, { data: fazs }, { data: mods }] = await Promise.all([
         supabase.from('profiles').select('cargo').eq('id', user.id).single(),
         supabase.from('fazendas').select('id, nome').order('nome'),
+        supabase.from('usuario_modulos').select('modulo').eq('user_id', user.id),
       ])
       if (profile?.cargo) setCargo(profile.cargo)
+      setMultiModulo((mods?.length ?? 0) > 1)
       const list = fazs ?? []
       setFazendas(list)
       const saved = getCookieFazenda()
@@ -139,7 +142,10 @@ export function Sidebar() {
       {/* Header */}
       <div className="px-4 py-3 flex items-center gap-2.5 border-b border-green-800/60 shrink-0">
         <img src="/touro.png" alt="" className="w-7 h-7 rounded-md object-cover object-center shrink-0" />
-        <p className="font-bold text-white text-[13px]">FazendaPro</p>
+        <div className="min-w-0">
+          <p className="font-bold text-white text-[13px] leading-tight truncate">Sombra &amp; Braga</p>
+          <p className="text-[10px] text-green-300 leading-tight">Fazenda</p>
+        </div>
       </div>
 
       {/* Farm selector */}
@@ -211,6 +217,13 @@ export function Sidebar() {
       </nav>
 
       <div className="px-2 py-2 border-t border-green-800/60 shrink-0">
+        {multiModulo && (
+          <Link href="/modulos"
+            className="flex items-center gap-[10px] px-3 py-[7px] w-full rounded-lg text-[13px] font-medium text-green-100/75 hover:bg-green-800 hover:text-white transition-colors">
+            <LayoutGrid size={15} className="shrink-0 opacity-50" />
+            Trocar módulo
+          </Link>
+        )}
         <button onClick={handleLogout}
           className="flex items-center gap-[10px] px-3 py-[7px] w-full rounded-lg text-[13px] font-medium text-green-100/75 hover:bg-green-800 hover:text-white transition-colors">
           <LogOut size={15} className="shrink-0 opacity-50" />
@@ -232,7 +245,7 @@ export function Sidebar() {
       <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-green-900 h-14 flex items-center px-4 gap-3 shadow-md">
         <img src="/touro.png" alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
         <p className="font-bold text-white text-sm flex-1 truncate">
-          {selectedFazenda?.nome ?? 'FazendaPro'}
+          {selectedFazenda?.nome ?? 'Sombra & Braga'}
         </p>
         <button onClick={() => setMobileOpen(v => !v)} className="text-white p-1.5 rounded-lg hover:bg-green-800 transition-colors">
           {mobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -305,6 +318,13 @@ export function Sidebar() {
             })}
           </nav>
           <div className="px-3 py-4 border-t border-gray-100 shrink-0">
+            {multiModulo && (
+              <Link href="/modulos" onClick={() => setMobileOpen(false)}
+                className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                <LayoutGrid size={20} className="text-gray-400" />
+                Trocar módulo
+              </Link>
+            )}
             <button onClick={handleLogout}
               className="flex items-center gap-3 px-4 py-3 w-full rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
               <LogOut size={20} className="text-gray-400" />

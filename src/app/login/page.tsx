@@ -23,7 +23,7 @@ export default function LoginPage() {
       setError('E-mail ou senha incorretos.')
       setLoading(false)
     } else {
-      router.push('/dashboard')
+      router.push('/modulos')
       router.refresh()
     }
   }
@@ -39,8 +39,8 @@ export default function LoginPage() {
               className="h-36 w-auto object-contain rounded-xl"
             />
           </div>
-          <h1 className="text-2xl font-bold text-green-700">FazendaPro</h1>
-          <p className="text-gray-500 text-sm mt-1">Gestão pecuária simplificada</p>
+          <h1 className="text-2xl font-bold text-green-700">Sombra &amp; Braga</h1>
+          <p className="text-gray-500 text-sm mt-1">Empreendimentos</p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">

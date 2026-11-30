@@ -1,8 +1,14 @@
+import { redirect } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
+import { getUserModulos } from '@/lib/modulos-server'
 
 export const dynamic = 'force-dynamic'
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const mods = await getUserModulos()
+  // Só entra no módulo Fazenda quem tem o módulo liberado.
+  if (!mods.includes('fazenda')) redirect('/modulos')
+
   return (
     <div className="flex h-screen bg-gray-50">
       <Sidebar />
