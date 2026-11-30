@@ -60,3 +60,50 @@ export const STATUS_DECISAO: Record<string, string> = {
   aprovado: 'Aprovado',
   recusado: 'Recusado',
 }
+
+// ---- Etapa 3 — Suprimentos ------------------------------------------------
+
+export const STATUS_REQUISICAO: Record<string, string> = {
+  aberta: 'Aberta',
+  cotando: 'Cotando',
+  fechada: 'Fechada',
+  cancelada: 'Cancelada',
+}
+
+export const PRIORIDADE: Record<string, string> = {
+  baixa: 'Baixa',
+  normal: 'Normal',
+  alta: 'Alta',
+  urgente: 'Urgente',
+}
+
+export const STATUS_COTACAO: Record<string, string> = {
+  pendente: 'Pendente',
+  escolhida: 'Escolhida',
+  recusada: 'Recusada',
+}
+
+export const STATUS_PEDIDO: Record<string, string> = {
+  rascunho: 'Rascunho',
+  emitido: 'Emitido',
+  recebido_parcial: 'Recebido parcial',
+  recebido: 'Recebido',
+  cancelado: 'Cancelado',
+}
+
+export const STATUS_ENTREGA: Record<string, string> = {
+  parcial: 'Parcial',
+  completa: 'Completa',
+}
+
+/** Nome de exibição do fornecedor. */
+export function fornecedorNome(s?: { fantasia?: string | null; razao_social?: string | null } | null): string {
+  if (!s) return '—'
+  return (s.fantasia?.trim() || s.razao_social?.trim() || '—')
+}
+
+/** Formata quantidade pt-BR sem casas desnecessárias. */
+export function qtd(n: number | null | undefined): string {
+  const v = typeof n === 'number' && isFinite(n) ? n : 0
+  return v.toLocaleString('pt-BR', { maximumFractionDigits: 4 })
+}

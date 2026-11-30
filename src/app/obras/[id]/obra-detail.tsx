@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
-import { ArrowLeft, Lock, ListTree, FileDiff, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, Lock, ListTree, FileDiff, ShieldAlert, ShoppingCart } from 'lucide-react'
 import { STATUS_OBRA } from '@/lib/obras'
 import { OrcamentoTab } from './orcamento-tab'
 import { AlteracoesTab } from './alteracoes-tab'
 import { ContingenciaTab } from './contingencia-tab'
+import { SuprimentosTab } from './suprimentos-tab'
 
 type Obra = { id: string; nome: string; cidade?: string | null; uf?: string | null; status: string }
 export type Version = { id: string; numero: number; nome: string; status: string; congelado_em: string | null } | null
 
-type Tab = 'orcamento' | 'alteracoes' | 'contingencia'
+type Tab = 'orcamento' | 'alteracoes' | 'contingencia' | 'suprimentos'
 
 export function ObraDetail({ obra, isAdmin, canEdit }: { obra: Obra; isAdmin: boolean; canEdit: boolean }) {
   const supabase = createClient()
@@ -42,6 +43,7 @@ export function ObraDetail({ obra, isAdmin, canEdit }: { obra: Obra; isAdmin: bo
     { id: 'orcamento', label: 'Orçamento', icon: ListTree },
     { id: 'alteracoes', label: 'Alterações & extras', icon: FileDiff },
     { id: 'contingencia', label: 'Contingência', icon: ShieldAlert },
+    { id: 'suprimentos', label: 'Suprimentos', icon: ShoppingCart },
   ]
 
   return (
@@ -88,8 +90,10 @@ export function ObraDetail({ obra, isAdmin, canEdit }: { obra: Obra; isAdmin: bo
           <OrcamentoTab projectId={obra.id} canEdit={canEdit} version={version} congelado={congelado} onVersionChange={fetchVersion} />
         ) : tab === 'alteracoes' ? (
           <AlteracoesTab projectId={obra.id} canEdit={canEdit} isAdmin={isAdmin} />
-        ) : (
+        ) : tab === 'contingencia' ? (
           <ContingenciaTab projectId={obra.id} canEdit={canEdit} isAdmin={isAdmin} />
+        ) : (
+          <SuprimentosTab projectId={obra.id} canEdit={canEdit} isAdmin={isAdmin} />
         )}
       </div>
     </div>
