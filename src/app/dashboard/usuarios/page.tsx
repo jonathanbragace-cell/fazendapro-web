@@ -6,12 +6,28 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Plus, Trash2, Pencil, ShieldCheck, User } from 'lucide-react'
 
-type Usuario = { id: string; email: string; nome: string; cargo: string; created_at: string }
+type Usuario = {
+  id: string; email: string; nome: string; cargo: string; created_at: string
+  modulos?: string[]; obrasRole?: string | null
+}
 
 const CARGOS = [
   { value: 'admin',   label: 'Administrador', desc: 'Acesso total ao sistema' },
   { value: 'gerente', label: 'Gerente',        desc: 'Tudo exceto gerenciar usuários' },
   { value: 'vaqueiro',label: 'Vaqueiro',       desc: 'Rebanho, Pesagem, Sanitário e Roças' },
+]
+
+// Perfis de acesso no módulo Obras (obras.roles.code)
+const OBRAS_PERFIS = [
+  { code: 'administrador', nome: 'Administrador' },
+  { code: 'diretor',       nome: 'Diretor' },
+  { code: 'engenheiro',    nome: 'Engenheiro' },
+  { code: 'arquiteto',     nome: 'Arquiteto' },
+  { code: 'comprador',     nome: 'Comprador' },
+  { code: 'financeiro',    nome: 'Financeiro' },
+  { code: 'mestre_obra',   nome: 'Mestre de obra' },
+  { code: 'colaborador',   nome: 'Colaborador' },
+  { code: 'cliente',       nome: 'Cliente' },
 ]
 
 const cargoColor: Record<string, string> = {
@@ -28,6 +44,10 @@ export default function UsuariosPage() {
   const [saving, setSaving] = useState(false)
   const [erro, setErro] = useState('')
   const [form, setForm] = useState({ nome: '', email: '', senha: '', cargo: 'vaqueiro' })
+  // Módulos que a pessoa acessa (Fazenda marcado por padrão) e perfil nas obras
+  const [modFazenda, setModFazenda] = useState(true)
+  const [modObras, setModObras] = useState(false)
+  const [obrasRole, setObrasRole] = useState('colaborador')
 
   async function load() {
     setLoading(true)
@@ -42,6 +62,9 @@ export default function UsuariosPage() {
   function abrirNovo() {
     setEditando(null)
     setForm({ nome: '', email: '', senha: '', cargo: 'vaqueiro' })
+    setModFazenda(true)
+    setModObras(false)
+    setObrasRole('colaborador')
     setErro('')
     setOpen(true)
   }
@@ -49,6 +72,10 @@ export default function UsuariosPage() {
   function abrirEditar(u: Usuario) {
     setEditando(u)
     setForm({ nome: u.nome, email: u.email, senha: '', cargo: u.cargo })
+    const mods = u.modulos ?? ['fazenda']
+    setModFazenda(mods.includes('fazenda'))
+    setModObras(mods.includes('obras'))
+    setObrasRole(u.obrasRole ?? 'colaborador')
     setErro('')
     setOpen(true)
   }
@@ -56,7 +83,15 @@ export default function UsuariosPage() {
   async function salvar() {
     if (!form.nome.trim() || !form.email.trim()) { setErro('Nome e e-mail são obrigatórios.'); return }
     if (!editando && !form.senha.trim()) { setErro('Informe uma senha.'); return }
+    if (!modFazenda && !modObras) { setErro('Selecione pelo menos um módulo.'); return }
+    if (modObras && !obrasRole) { setErro('Escolha o perfil nas obras.'); return }
     setSaving(true); setErro('')
+
+    const modulos = [
+      ...(modFazenda ? ['fazenda'] : []),
+      ...(modObras ? ['obras'] : []),
+    ]
+    const perfilObras = modObras ? obrasRole : null
 
     try {
       const controller = new AbortController()
@@ -64,8 +99,8 @@ export default function UsuariosPage() {
 
       const method = editando ? 'PATCH' : 'POST'
       const body = editando
-        ? { id: editando.id, nome: form.nome, cargo: form.cargo }
-        : { nome: form.nome, email: form.email, senha: form.senha, cargo: form.cargo }
+        ? { id: editando.id, nome: form.nome, cargo: form.cargo, email: form.email, modulos, obrasRole: perfilObras }
+        : { nome: form.nome, email: form.email, senha: form.senha, cargo: form.cargo, modulos, obrasRole: perfilObras }
 
       const res = await fetch('/api/usuarios', {
         method,
@@ -209,6 +244,44 @@ export default function UsuariosPage() {
                 ))}
               </div>
             </div>
+            {/* Módulos que a pessoa acessa */}
+            <div>
+              <label className="text-sm font-medium text-gray-700 block mb-2">Módulos *</label>
+              <div className="space-y-2">
+                <label className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg border cursor-pointer transition-colors ${modFazenda ? 'bg-green-50 border-green-500' : 'border-gray-200 hover:border-green-200'}`}>
+                  <input type="checkbox" checked={modFazenda} onChange={e => setModFazenda(e.target.checked)}
+                    className="w-4 h-4 accent-green-600 shrink-0" />
+                  <div>
+                    <span className="font-medium text-gray-900 text-sm">Fazenda</span>
+                    <p className="text-xs text-gray-400">Rebanho, pesagem, financeiro e demais telas da fazenda</p>
+                  </div>
+                </label>
+                <label className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg border cursor-pointer transition-colors ${modObras ? 'bg-amber-50 border-amber-500' : 'border-gray-200 hover:border-amber-200'}`}>
+                  <input type="checkbox" checked={modObras} onChange={e => setModObras(e.target.checked)}
+                    className="w-4 h-4 accent-amber-600 shrink-0" />
+                  <div>
+                    <span className="font-medium text-gray-900 text-sm">Obras</span>
+                    <p className="text-xs text-gray-400">Orçamento, suprimentos, contratos e medições</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* Perfil nas obras (só quando Obras está marcado) */}
+            {modObras && (
+              <div>
+                <label className="text-sm font-medium text-gray-700 block mb-2">Perfil nas obras *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {OBRAS_PERFIS.map(p => (
+                    <button key={p.code} type="button" onClick={() => setObrasRole(p.code)}
+                      className={`text-left px-3 py-2.5 rounded-lg border text-sm transition-colors ${obrasRole === p.code ? 'bg-amber-50 border-amber-500 text-amber-800 font-medium' : 'border-gray-200 text-gray-700 hover:border-amber-200'}`}>
+                      {p.nome}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {erro && <p className="text-red-500 text-xs">{erro}</p>}
             <div className="flex gap-3 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>Cancelar</Button>

@@ -21,6 +21,44 @@ async function verificarAdmin() {
   return null
 }
 
+// Cliente com service role (ignora RLS) para gravar módulos e obras.users de outros usuários.
+function admClient() {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!serviceKey) return null
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+}
+
+type AnySupabase = ReturnType<typeof publicClient>
+
+// Grava os módulos (public.usuario_modulos) e o acesso às obras (obras.users).
+async function sincronizarAcesso(
+  client: AnySupabase,
+  userId: string,
+  nome: string,
+  email: string | null,
+  modulos: string[],
+  obrasRole: string | null,
+) {
+  const sel = (modulos ?? []).filter(m => m === 'fazenda' || m === 'obras')
+  const final = sel.length ? sel : ['fazenda']
+
+  // Reescreve o conjunto de módulos do usuário
+  await client.from('usuario_modulos').delete().eq('user_id', userId)
+  await client.from('usuario_modulos').insert(final.map(m => ({ user_id: userId, modulo: m })))
+
+  // Acesso às obras
+  if (final.includes('obras') && obrasRole) {
+    await client.schema('obras').from('users').upsert({
+      id: userId, nome, email, role_code: obrasRole, ativo: true,
+    })
+  } else {
+    // Sem obras: desativa o registro se existir (preserva histórico/FKs)
+    await client.schema('obras').from('users').update({ ativo: false }).eq('id', userId)
+  }
+}
+
 export async function GET() {
   const admin = await verificarAdmin()
   if (!admin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
@@ -40,12 +78,30 @@ export async function GET() {
     emailMap = Object.fromEntries((users ?? []).map(u => [u.id, u.email ?? '']))
   }
 
+  // Módulos de cada usuário (public.usuario_modulos)
+  const modsClient = admClient() ?? supabase
+  const { data: mods } = await modsClient.from('usuario_modulos').select('user_id, modulo')
+  const modsMap: Record<string, string[]> = {}
+  for (const m of (mods ?? []) as { user_id: string; modulo: string }[]) {
+    (modsMap[m.user_id] ??= []).push(m.modulo)
+  }
+
+  // Perfil nas obras de cada usuário ativo (obras.users)
+  const { data: obrasUsers } = await modsClient
+    .schema('obras').from('users').select('id, role_code, ativo')
+  const obrasRoleMap: Record<string, string> = {}
+  for (const u of (obrasUsers ?? []) as { id: string; role_code: string; ativo: boolean }[]) {
+    if (u.ativo) obrasRoleMap[u.id] = u.role_code
+  }
+
   const result = (profiles ?? []).map((p: any) => ({
     id: p.id,
     nome: p.nome,
     cargo: p.cargo,
     email: emailMap[p.id] ?? '—',
     created_at: p.created_at,
+    modulos: modsMap[p.id] ?? ['fazenda'],
+    obrasRole: obrasRoleMap[p.id] ?? null,
   }))
 
   return NextResponse.json({ users: result })
@@ -55,7 +111,7 @@ export async function POST(req: NextRequest) {
   const admin = await verificarAdmin()
   if (!admin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
 
-  const { nome, email, senha, cargo } = await req.json()
+  const { nome, email, senha, cargo, modulos, obrasRole } = await req.json()
   if (!nome || !email || !senha || !cargo) {
     return NextResponse.json({ error: 'Campos obrigatórios: nome, email, senha, cargo' }, { status: 400 })
   }
@@ -72,6 +128,7 @@ export async function POST(req: NextRequest) {
     })
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     await adm.from('profiles').upsert({ id: data.user.id, nome, cargo })
+    await sincronizarAcesso(adm, data.user.id, nome, email, modulos, obrasRole ?? null)
     return NextResponse.json({ ok: true })
   }
 
@@ -88,6 +145,7 @@ export async function POST(req: NextRequest) {
   const supabase = await createServerClient()
   await new Promise(r => setTimeout(r, 500))
   await supabase.from('profiles').upsert({ id: data.user.id, nome, cargo })
+  await sincronizarAcesso(supabase as unknown as AnySupabase, data.user.id, nome, email, modulos, obrasRole ?? null)
 
   return NextResponse.json({ ok: true })
 }
@@ -115,9 +173,12 @@ export async function PATCH(req: NextRequest) {
   const admin = await verificarAdmin()
   if (!admin) return NextResponse.json({ error: 'Sem permissão' }, { status: 403 })
 
-  const { id, cargo, nome } = await req.json()
+  const { id, cargo, nome, email, modulos, obrasRole } = await req.json()
   const supabase = await createServerClient()
   await supabase.from('profiles').update({ cargo, nome }).eq('id', id)
+
+  const client = admClient() ?? (supabase as unknown as AnySupabase)
+  await sincronizarAcesso(client, id, nome, email ?? null, modulos, obrasRole ?? null)
 
   return NextResponse.json({ ok: true })
 }
