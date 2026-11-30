@@ -388,12 +388,105 @@ begin
   raise exception 'Registro de % não pode ser apagado. Correção = estorno com quantidade negativa.', tg_table_name;
 end $$;
 
+-- ----------------------------------------------------------------------------
+-- 6.7 TRAVAS EXTRAS (aprovadas e aplicadas no banco junto com o c09f7d2).
+--     Reproduzidas aqui a partir do próprio banco (pg_get_functiondef /
+--     pg_get_triggerdef / pg_indexes) para o arquivo ficar IGUAL ao banco.
+-- ----------------------------------------------------------------------------
+
+-- (a) Item do pedido tem de vir da cotação escolhida DESTE pedido, com o MESMO
+--     preço e o MESMO item do orçamento; e a soma pedida (pedidos não
+--     cancelados) não passa do que foi cotado naquele item da cotação.
+create or replace function obras.fn_guard_order_item_vs_quote() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+declare v_quote uuid; qi record; v_ja numeric;
+begin
+  select quote_id into v_quote from obras.purchase_orders where id = new.order_id;
+  if new.quote_item_id is null then
+    raise exception 'Item do pedido deve vir de um item da cotação escolhida.';
+  end if;
+  select quote_id, budget_item_id, preco_unitario, quantidade into qi
+    from obras.quote_items where id = new.quote_item_id;
+  if qi.quote_id is distinct from v_quote then
+    raise exception 'O item não pertence à cotação escolhida deste pedido.';
+  end if;
+  if new.preco_unitario is distinct from qi.preco_unitario then
+    raise exception 'Preço do pedido (%) diferente do preço aprovado na cotação (%).', new.preco_unitario, qi.preco_unitario;
+  end if;
+  if new.budget_item_id is distinct from qi.budget_item_id then
+    raise exception 'Item do orçamento do pedido diferente do da cotação.';
+  end if;
+  select coalesce(sum(poi.quantidade),0) into v_ja
+    from obras.purchase_order_items poi
+    join obras.purchase_orders po on po.id = poi.order_id
+   where poi.quote_item_id = new.quote_item_id
+     and po.status <> 'cancelado'
+     and poi.id <> new.id;
+  if v_ja + new.quantidade > qi.quantidade then
+    raise exception 'Quantidade pedida (% + já pedido %) passa do cotado (%).', new.quantidade, v_ja, qi.quantidade;
+  end if;
+  return new;
+end $$;
+
+-- (b) Pedido emitido não volta a rascunho.
+create or replace function obras.fn_guard_order_status() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+begin
+  if old.status <> 'rascunho' and new.status = 'rascunho' then
+    raise exception 'Pedido emitido não volta a rascunho. Cancele e emita outro.';
+  end if;
+  return new;
+end $$;
+
+-- (c) Entrega só em pedido emitido ou recebido parcial, da mesma obra.
+create or replace function obras.fn_guard_delivery() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+declare v_status text; v_proj uuid;
+begin
+  select status, project_id into v_status, v_proj from obras.purchase_orders where id = new.purchase_order_id;
+  if v_status not in ('emitido','recebido_parcial') then
+    raise exception 'Entrega só em pedido emitido (este está %).', v_status;
+  end if;
+  if v_proj is distinct from new.project_id then
+    raise exception 'O pedido pertence a outra obra.';
+  end if;
+  return new;
+end $$;
+
+-- (d) Item entregue aponta para o item daquele pedido, com o MESMO item do
+--     orçamento.
+create or replace function obras.fn_guard_delivery_item() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+declare v_order uuid; poi record;
+begin
+  select purchase_order_id into v_order from obras.deliveries where id = new.delivery_id;
+  if new.purchase_order_item_id is null then
+    raise exception 'Item entregue deve apontar para o item do pedido.';
+  end if;
+  select order_id, budget_item_id into poi from obras.purchase_order_items where id = new.purchase_order_item_id;
+  if poi.order_id is distinct from v_order then
+    raise exception 'O item entregue não é deste pedido.';
+  end if;
+  if poi.budget_item_id is distinct from new.budget_item_id then
+    raise exception 'Item do orçamento da entrega diferente do do pedido.';
+  end if;
+  return new;
+end $$;
+
+-- (e) Só uma cotação escolhida por requisição (índice único parcial).
+create unique index quotes_uma_escolhida_por_requisicao
+  on obras.quotes (request_id) where (status = 'escolhida');
+
 create trigger trg_guard_quotes         before insert or update or delete on obras.quotes                for each row execute function obras.fn_guard_quote();
 create trigger trg_quote_recalc         after  insert or update or delete on obras.quote_items           for each row execute function obras.fn_quote_recalc();
 create trigger trg_guard_quote_items    before insert or update or delete on obras.quote_items           for each row execute function obras.fn_guard_quote_items();
 create trigger trg_guard_orders         before insert or update or delete on obras.purchase_orders       for each row execute function obras.fn_guard_purchase_order();
+create trigger trg_guard_order_status   before update                     on obras.purchase_orders       for each row execute function obras.fn_guard_order_status();
 create trigger trg_guard_order_items    before insert or update or delete on obras.purchase_order_items  for each row execute function obras.fn_guard_order_items();
+create trigger trg_guard_order_item_vs_quote before insert or update      on obras.purchase_order_items  for each row execute function obras.fn_guard_order_item_vs_quote();
+create trigger trg_guard_delivery       before insert                     on obras.deliveries            for each row execute function obras.fn_guard_delivery();
 create trigger trg_guard_deliveries     before delete                     on obras.deliveries            for each row execute function obras.fn_guard_no_delete();
+create trigger trg_guard_delivery_item  before insert or update           on obras.delivery_items        for each row execute function obras.fn_guard_delivery_item();
 create trigger trg_guard_delivery_items before delete                     on obras.delivery_items        for each row execute function obras.fn_guard_no_delete();
 create trigger trg_guard_consumptions   before delete                     on obras.material_consumptions for each row execute function obras.fn_guard_no_delete();
 
