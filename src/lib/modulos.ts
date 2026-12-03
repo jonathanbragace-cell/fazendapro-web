@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
-import { Tractor, HardHat } from 'lucide-react'
+import { Tractor, Home } from 'lucide-react'
 
-export type ModuloId = 'fazenda' | 'obras'
+export type ModuloId = 'fazenda' | 'casas'
 
 export interface Modulo {
   id: ModuloId
@@ -23,21 +23,21 @@ export const MODULOS: Record<ModuloId, Modulo> = {
     cor: 'bg-green-700',
     corHover: 'hover:border-green-600',
   },
-  obras: {
-    id: 'obras',
-    nome: 'Obras',
-    descricao: 'Administração de obras por regime de administração',
-    href: '/obras',
-    icon: HardHat,
+  casas: {
+    id: 'casas',
+    nome: 'Casas',
+    descricao: 'Custo de construção por etapa, aluguel e preço de venda',
+    href: '/casas',
+    icon: Home,
     cor: 'bg-amber-600',
     corHover: 'hover:border-amber-500',
   },
 }
 
 // Ordem de exibição dos módulos
-export const MODULO_ORDER: ModuloId[] = ['fazenda', 'obras']
+export const MODULO_ORDER: ModuloId[] = ['fazenda', 'casas']
 
 export const MODULO_HREF: Record<ModuloId, string> = {
   fazenda: '/dashboard',
-  obras: '/obras',
+  casas: '/casas',
 }

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Sombra & Braga Empreendimentos",
-  description: "Gestão integrada — Fazenda e Obras",
+  description: "Gestão integrada — Fazenda e Casas",
 };
 
 export default function RootLayout({
