@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Plus, Home, ChevronRight } from 'lucide-react'
+import { Plus, Home, ChevronRight, ShoppingCart } from 'lucide-react'
 import { brl, parseNum, SITUACAO, SITUACAO_COR } from '@/lib/casas'
 import type { CasaResumo } from './page'
 
@@ -75,6 +75,21 @@ export default function CasasManager({
           <Plus size={16} /> Nova casa
         </Button>
       </div>
+
+      {/* Atalho — lançar compra */}
+      <Link
+        href="/casas/lancar"
+        className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 active:scale-[0.99] transition-transform"
+      >
+        <div className="w-10 h-10 rounded-lg bg-amber-600 text-white flex items-center justify-center shrink-0">
+          <ShoppingCart size={20} />
+        </div>
+        <div className="min-w-0">
+          <p className="font-semibold text-amber-800 leading-tight">Lançar compra</p>
+          <p className="text-amber-700/80 text-xs">Fotografe o comprovante e registre o material</p>
+        </div>
+        <ChevronRight size={18} className="ml-auto text-amber-600 shrink-0" />
+      </Link>
 
       {erroInicial && (
         <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">

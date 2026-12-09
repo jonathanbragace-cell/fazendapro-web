@@ -69,3 +69,35 @@ export const REGIME: Record<string, string> = {
   diaria: 'Diária',
   empreitada: 'Empreitada',
 }
+
+export const PERIODO: Record<string, string> = {
+  dia_inteiro: 'Dia inteiro',
+  meio_dia: 'Meio dia',
+}
+
+/** Fator do valor da diária por período. */
+export const PERIODO_FATOR: Record<string, number> = {
+  dia_inteiro: 1,
+  meio_dia: 0.5,
+}
+
+/** Data de hoje no fuso local, como 'YYYY-MM-DD'. */
+export function hojeISO(): string {
+  const d = new Date()
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 10)
+}
+
+/** Formata 'YYYY-MM-DD' como 'DD/MM/AAAA' (sem deslocar o fuso). */
+export function dataBR(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const [y, m, d] = iso.slice(0, 10).split('-')
+  if (!y || !m || !d) return iso
+  return `${d}/${m}/${y}`
+}
+
+/** Dias trabalhados (ex.: "1 dia", "0,5 dia"). */
+export function dias(n: number | null | undefined): string {
+  const v = typeof n === 'number' && isFinite(n) ? n : 0
+  return `${v.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${v === 1 ? 'dia' : 'dia(s)'}`
+}

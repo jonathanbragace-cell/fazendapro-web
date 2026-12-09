@@ -1,18 +1,40 @@
 'use client'
 
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Home, Grid3x3, LogOut } from 'lucide-react'
+import { Home, Grid3x3, LogOut, NotebookPen, ShoppingCart, Users } from 'lucide-react'
+
+const NAV = [
+  { href: '/casas/diario', label: 'Diário', icon: NotebookPen },
+  { href: '/casas', label: 'Casas', icon: Home },
+  { href: '/casas/lancar', label: 'Comprar', icon: ShoppingCart },
+  { href: '/casas/trabalhadores', label: 'Equipe', icon: Users },
+] as const
 
 export default function CasasChrome({ multiModulo }: { multiModulo: boolean }) {
   const router = useRouter()
+  const pathname = usePathname()
   const supabase = createClient()
 
   async function sair() {
     await supabase.auth.signOut()
     router.push('/login')
     router.refresh()
+  }
+
+  function ativo(href: string): boolean {
+    if (href === '/casas') {
+      // "Casas" cobre a lista e o detalhe, mas não as outras abas.
+      if (pathname === '/casas') return true
+      return (
+        pathname.startsWith('/casas/') &&
+        !pathname.startsWith('/casas/diario') &&
+        !pathname.startsWith('/casas/lancar') &&
+        !pathname.startsWith('/casas/trabalhadores')
+      )
+    }
+    return pathname.startsWith(href)
   }
 
   return (
@@ -46,6 +68,27 @@ export default function CasasChrome({ multiModulo }: { multiModulo: boolean }) {
           </button>
         </div>
       </div>
+
+      {/* Abas — 4 itens de largura igual, sem rolagem horizontal */}
+      <nav className="max-w-2xl mx-auto px-2">
+        <div className="grid grid-cols-4">
+          {NAV.map(({ href, label, icon: Icon }) => {
+            const on = ativo(href)
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium border-b-2 transition-colors ${
+                  on ? 'border-white text-white' : 'border-transparent text-amber-100 hover:text-white'
+                }`}
+              >
+                <Icon size={18} />
+                {label}
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
     </header>
   )
 }

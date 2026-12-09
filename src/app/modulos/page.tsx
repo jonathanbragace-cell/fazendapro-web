@@ -9,8 +9,9 @@ export default async function ModulosPage() {
   const mods = await getUserModulos()
 
   // Usuário de um único módulo entra direto nele.
+  // Quem só tem Casas cai direto no Diário da obra.
   if (mods.length === 1) {
-    redirect(MODULO_HREF[mods[0]])
+    redirect(mods[0] === 'casas' ? '/casas/diario' : MODULO_HREF[mods[0]])
   }
 
   const disponiveis = MODULO_ORDER.filter((id) => mods.includes(id))

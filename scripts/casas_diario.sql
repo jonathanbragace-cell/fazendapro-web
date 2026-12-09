@@ -360,4 +360,31 @@ grant all
 grant execute on function obras.fn_diario_trab_valor()     to authenticated, service_role;
 grant execute on function obras.fn_casa_etapa_avanco_hist() to authenticated, service_role;
 
+-- ----------------------------------------------------------------------------
+-- 12. Trava: um trabalhador não pode passar de 1 dia na mesma data
+--     (soma todas as etapas e casas; meio dia = 0,5). Aprovada e já aplicada
+--     no banco; registrada aqui para o arquivo ficar igual ao banco.
+-- ----------------------------------------------------------------------------
+create or replace function obras.fn_diario_trab_max_um_dia() returns trigger
+  language plpgsql security definer set search_path = obras, public as $$
+declare v_data date; v_ja numeric; v_nome text;
+begin
+  select data into v_data from obras.diario where id = new.diario_id;
+  select coalesce(sum(case when dt.periodo = 'meio_dia' then 0.5 else 1 end), 0) into v_ja
+  from obras.diario_trabalhadores dt join obras.diario d on d.id = dt.diario_id
+  where dt.trabalhador_id = new.trabalhador_id and d.data = v_data and dt.id <> new.id;
+  if v_ja + (case when new.periodo = 'meio_dia' then 0.5 else 1 end) > 1 then
+    select nome into v_nome from obras.trabalhadores where id = new.trabalhador_id;
+    raise exception '% já tem % dia lançado em %. Um trabalhador não pode passar de 1 dia na mesma data.',
+      v_nome, v_ja, to_char(v_data, 'DD/MM/YYYY');
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists trg_diario_trab_max_um_dia on obras.diario_trabalhadores;
+create trigger trg_diario_trab_max_um_dia before insert or update on obras.diario_trabalhadores
+  for each row execute function obras.fn_diario_trab_max_um_dia();
+
+grant execute on function obras.fn_diario_trab_max_um_dia() to authenticated, service_role;
+
 commit;

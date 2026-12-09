@@ -7,14 +7,14 @@ import { createClient } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { ArrowLeft, Plus, ChevronDown, ChevronUp, Paperclip, Loader2 } from 'lucide-react'
+import { ArrowLeft, Plus, ChevronDown, ChevronUp, Paperclip, Loader2, Camera, Calendar, Users } from 'lucide-react'
 import {
-  brl, perc, m2, anos, parseNum,
+  brl, perc, m2, anos, parseNum, dataBR,
   SITUACAO, SITUACAO_COR,
   STATUS_ETAPA, STATUS_ETAPA_COR,
-  TIPO_LANCAMENTO, REGIME,
+  TIPO_LANCAMENTO, REGIME, PERIODO,
 } from '@/lib/casas'
-import type { CasaTotais, EtapaTotais, Lancamento } from './page'
+import type { CasaTotais, EtapaTotais, Lancamento, DiaResumo } from './page'
 
 const STATUS_OPCOES = ['nao_iniciada', 'em_andamento', 'concluida']
 
@@ -22,10 +22,12 @@ export default function CasaDetail({
   totais,
   etapas,
   lancamentos,
+  dias,
 }: {
   totais: CasaTotais
   etapas: EtapaTotais[]
   lancamentos: Lancamento[]
+  dias: DiaResumo[]
 }) {
   const router = useRouter()
   const supabase = createClient()
@@ -62,6 +64,8 @@ export default function CasaDetail({
   ]
 
   const lancPorEtapa = (n: number) => lancamentos.filter((l) => l.etapa_numero === n)
+  const nomeEtapa = (n: number | null) =>
+    n == null ? null : etapas.find((e) => e.etapa_numero === n)?.etapa_nome ?? `Etapa ${n}`
 
   async function mudarStatus(etapaNumero: number, novo: string) {
     setStatusSalvando(etapaNumero)
@@ -98,6 +102,10 @@ export default function CasaDetail({
   async function salvarLancamento() {
     if (parseNum(form.valor) <= 0) {
       setErro('Informe um valor maior que zero.')
+      return
+    }
+    if (!recibo) {
+      setErro('A foto do comprovante é obrigatória.')
       return
     }
     if (form.tipo === 'mao_obra') {
@@ -180,6 +188,20 @@ export default function CasaDetail({
           {erroPagina}
         </div>
       )}
+
+      {/* % da obra — destaque */}
+      <div className="bg-amber-600 text-white rounded-xl shadow-sm px-4 py-4 mb-5">
+        <div className="flex items-end justify-between gap-2">
+          <span className="text-sm font-medium text-amber-100">Andamento da obra</span>
+          <span className="text-3xl font-bold leading-none">{perc(totais.percentual_obra)}</span>
+        </div>
+        <div className="mt-3 h-2.5 rounded-full bg-amber-700/60 overflow-hidden">
+          <div
+            className="h-full bg-white"
+            style={{ width: `${Math.min(100, Math.max(0, totais.percentual_obra ?? 0))}%` }}
+          />
+        </div>
+      </div>
 
       {/* KPIs — um por linha */}
       <div className="bg-white border border-gray-200 rounded-xl shadow-sm divide-y divide-gray-100 mb-5">
@@ -316,6 +338,80 @@ export default function CasaDetail({
         })}
       </div>
 
+      {/* Linha do tempo — fotos e quem trabalhou, por dia */}
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-700 mt-6 mb-2">
+        <Calendar size={16} className="text-amber-600" /> Linha do tempo
+      </h2>
+      {dias.length === 0 ? (
+        <div className="bg-white border border-gray-200 rounded-xl p-6 text-center">
+          <Camera size={28} className="mx-auto text-gray-300 mb-2" />
+          <p className="text-gray-500 text-sm">Nenhum registro no diário ainda.</p>
+          <Link href="/casas/diario" className="inline-block mt-2 text-amber-600 text-sm font-medium">
+            Abrir o diário da obra
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {dias.map((d) => (
+            <div key={d.id} className="bg-white border border-gray-200 rounded-xl shadow-sm p-4">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="font-semibold text-gray-900 text-sm">{dataBR(d.data)}</p>
+                {d.responsavel && <span className="text-xs text-gray-500 truncate">{d.responsavel}</span>}
+              </div>
+              {d.observacao && <p className="text-sm text-gray-600 mb-2">{d.observacao}</p>}
+
+              {d.fotos.length > 0 && (
+                <div className="grid grid-cols-3 gap-2 mb-3">
+                  {d.fotos.map((f) => (
+                    <a
+                      key={f.id}
+                      href={f.url ?? undefined}
+                      target="_blank"
+                      rel="noopener"
+                      className="block rounded-lg overflow-hidden border border-gray-200"
+                    >
+                      {f.url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={f.url} alt={f.legenda ?? 'Foto'} className="w-full h-24 object-cover" />
+                      ) : (
+                        <div className="w-full h-24 bg-gray-100 flex items-center justify-center text-gray-300">
+                          <Camera size={18} />
+                        </div>
+                      )}
+                      {(f.etapa_numero != null || f.legenda) && (
+                        <div className="px-1.5 py-1 text-[10px] text-gray-600 leading-tight">
+                          {f.etapa_numero != null && <span className="text-amber-700 font-medium">{nomeEtapa(f.etapa_numero)}</span>}
+                          {f.etapa_numero != null && f.legenda && ' · '}
+                          {f.legenda}
+                        </div>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {d.trabs.length > 0 && (
+                <div className="border-t border-gray-100 pt-2">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500 mb-1.5">
+                    <Users size={13} /> Trabalharam
+                  </p>
+                  <div className="space-y-1">
+                    {d.trabs.map((t) => (
+                      <div key={t.id} className="flex items-center justify-between gap-2 text-sm">
+                        <span className="text-gray-800 min-w-0 truncate">{t.nome}</span>
+                        <span className="text-xs text-gray-500 shrink-0">
+                          {nomeEtapa(t.etapa_numero)} · {PERIODO[t.periodo]} · {brl(t.valor)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* FAB */}
       <button
         type="button"
@@ -418,20 +514,25 @@ export default function CasaDetail({
             )}
 
             <div>
-              <label className="text-sm font-medium text-gray-700 block mb-1">Foto do recibo</label>
+              <label className="text-sm font-medium text-gray-700 block mb-1">Foto do comprovante *</label>
               <input
                 type="file"
-                accept="image/*,application/pdf"
+                accept="image/*"
+                capture="environment"
                 onChange={(e) => setRecibo(e.target.files?.[0] ?? null)}
                 className="block w-full text-sm text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-amber-100 file:text-amber-700 hover:file:bg-amber-200"
               />
-              {recibo && <p className="text-xs text-gray-500 mt-1 truncate">{recibo.name}</p>}
+              {recibo ? (
+                <p className="text-xs text-gray-500 mt-1 truncate">{recibo.name}</p>
+              ) : (
+                <p className="text-xs text-gray-400 mt-1">Obrigatória para salvar o lançamento.</p>
+              )}
             </div>
 
             {erro && <p className="text-red-500 text-xs">{erro}</p>}
             <div className="flex gap-3 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setOpen(false)}>Cancelar</Button>
-              <Button className="flex-1 bg-amber-600 hover:bg-amber-700 text-white" onClick={salvarLancamento} disabled={saving}>
+              <Button className="flex-1 bg-amber-600 hover:bg-amber-700 text-white" onClick={salvarLancamento} disabled={saving || !recibo}>
                 {saving ? 'Salvando...' : 'Lançar'}
               </Button>
             </div>
