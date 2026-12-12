@@ -34,13 +34,23 @@ export default function LoginPage() {
         <div className="text-center mb-8">
           <div className="flex justify-center mb-3">
             <img
-              src="/touro.png"
-              alt="Touro Nelore"
-              className="h-36 w-auto object-contain rounded-xl"
+              src="/logo/simbolo-azul.svg"
+              alt="Logomarca Sombra & Braga"
+              className="h-36 w-36 max-w-full object-contain"
             />
           </div>
-          <h1 className="text-2xl font-bold text-green-700">Sombra &amp; Braga</h1>
-          <p className="text-gray-500 text-sm mt-1">Empreendimentos</p>
+          <h1
+            className="text-3xl sm:text-4xl leading-tight"
+            style={{ fontFamily: 'var(--font-frank-ruhl), Georgia, serif', fontWeight: 800, color: '#0038B8' }}
+          >
+            Sombra &amp; Braga
+          </h1>
+          <p
+            className="text-xs sm:text-sm mt-2 uppercase"
+            style={{ fontFamily: 'var(--font-inter), system-ui, sans-serif', fontWeight: 600, letterSpacing: '0.4em', color: '#3A4A6B' }}
+          >
+            Empreendimentos
+          </p>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
