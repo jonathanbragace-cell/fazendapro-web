@@ -24,9 +24,9 @@ export default async function ModulosPage() {
           <div className="text-center mb-8">
             <div className="flex justify-center mb-4">
               <img
-                src="/touro.png"
-                alt=""
-                className="w-16 h-16 rounded-2xl object-cover object-center"
+                src="/logo/simbolo-branco.svg"
+                alt="Logomarca Sombra & Braga"
+                className="w-20 h-20 object-contain"
               />
             </div>
             <h1 className="text-xl font-bold text-white leading-tight">Sombra &amp; Braga</h1>

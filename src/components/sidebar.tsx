@@ -141,7 +141,7 @@ export function Sidebar() {
     <>
       {/* Header */}
       <div className="px-4 py-3 flex items-center gap-2.5 border-b border-green-800/60 shrink-0">
-        <img src="/touro.png" alt="" className="w-7 h-7 rounded-md object-cover object-center shrink-0" />
+        <img src="/logo/simbolo-branco.svg" alt="" className="w-7 h-7 object-contain shrink-0" />
         <div className="min-w-0">
           <p className="font-bold text-white text-[13px] leading-tight truncate">Sombra &amp; Braga</p>
           <p className="text-[10px] text-green-300 leading-tight">Fazenda</p>
@@ -243,7 +243,7 @@ export function Sidebar() {
 
       {/* ── MOBILE: barra superior ── */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-green-900 h-14 flex items-center px-4 gap-3 shadow-md">
-        <img src="/touro.png" alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
+        <img src="/logo/simbolo-branco.svg" alt="" className="w-8 h-8 object-contain shrink-0" />
         <p className="font-bold text-white text-sm flex-1 truncate">
           {selectedFazenda?.nome ?? 'Sombra & Braga'}
         </p>
