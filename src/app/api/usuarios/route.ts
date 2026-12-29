@@ -38,7 +38,7 @@ async function sincronizarAcesso(
   userId: string,
   modulos: string[],
 ) {
-  const sel = (modulos ?? []).filter(m => m === 'fazenda' || m === 'casas')
+  const sel = (modulos ?? []).filter(m => m === 'fazenda' || m === 'casas' || m === 'jogos')
   const final = sel.length ? sel : ['fazenda']
 
   // Reescreve o conjunto de módulos do usuário

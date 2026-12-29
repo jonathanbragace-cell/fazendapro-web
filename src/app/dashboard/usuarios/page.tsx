@@ -34,6 +34,7 @@ export default function UsuariosPage() {
   // Módulos que a pessoa acessa (Fazenda marcado por padrão)
   const [modFazenda, setModFazenda] = useState(true)
   const [modCasas, setModCasas] = useState(false)
+  const [modJogos, setModJogos] = useState(false)
 
   async function load() {
     setLoading(true)
@@ -50,6 +51,7 @@ export default function UsuariosPage() {
     setForm({ nome: '', email: '', senha: '', cargo: 'vaqueiro' })
     setModFazenda(true)
     setModCasas(false)
+    setModJogos(false)
     setErro('')
     setOpen(true)
   }
@@ -60,6 +62,7 @@ export default function UsuariosPage() {
     const mods = u.modulos ?? ['fazenda']
     setModFazenda(mods.includes('fazenda'))
     setModCasas(mods.includes('casas'))
+    setModJogos(mods.includes('jogos'))
     setErro('')
     setOpen(true)
   }
@@ -67,12 +70,13 @@ export default function UsuariosPage() {
   async function salvar() {
     if (!form.nome.trim() || !form.email.trim()) { setErro('Nome e e-mail são obrigatórios.'); return }
     if (!editando && !form.senha.trim()) { setErro('Informe uma senha.'); return }
-    if (!modFazenda && !modCasas) { setErro('Selecione pelo menos um módulo.'); return }
+    if (!modFazenda && !modCasas && !modJogos) { setErro('Selecione pelo menos um módulo.'); return }
     setSaving(true); setErro('')
 
     const modulos = [
       ...(modFazenda ? ['fazenda'] : []),
       ...(modCasas ? ['casas'] : []),
+      ...(modJogos ? ['jogos'] : []),
     ]
 
     try {
@@ -244,6 +248,14 @@ export default function UsuariosPage() {
                   <div>
                     <span className="font-medium text-gray-900 text-sm">Casas</span>
                     <p className="text-xs text-gray-400">Custo de construção por etapa, aluguel e preço de venda</p>
+                  </div>
+                </label>
+                <label className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg border cursor-pointer transition-colors ${modJogos ? 'bg-sky-50 border-sky-500' : 'border-gray-200 hover:border-sky-200'}`}>
+                  <input type="checkbox" checked={modJogos} onChange={e => setModJogos(e.target.checked)}
+                    className="w-4 h-4 accent-sky-600 shrink-0" />
+                  <div>
+                    <span className="font-medium text-gray-900 text-sm">Jogos Educativos</span>
+                    <p className="text-xs text-gray-400">Criar salas dos jogos Brasil e Américas para jogar à distância</p>
                   </div>
                 </label>
               </div>

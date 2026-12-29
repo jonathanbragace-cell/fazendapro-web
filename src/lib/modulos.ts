@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
-import { Tractor, Home } from 'lucide-react'
+import { Tractor, Home, Gamepad2 } from 'lucide-react'
 
-export type ModuloId = 'fazenda' | 'casas'
+export type ModuloId = 'fazenda' | 'casas' | 'jogos'
 
 export interface Modulo {
   id: ModuloId
@@ -32,12 +32,22 @@ export const MODULOS: Record<ModuloId, Modulo> = {
     cor: 'bg-amber-600',
     corHover: 'hover:border-amber-500',
   },
+  jogos: {
+    id: 'jogos',
+    nome: 'Jogos Educativos',
+    descricao: 'Salas com código para jogar à distância, cada um no seu aparelho',
+    href: '/jogos',
+    icon: Gamepad2,
+    cor: 'bg-sky-600',
+    corHover: 'hover:border-sky-500',
+  },
 }
 
 // Ordem de exibição dos módulos
-export const MODULO_ORDER: ModuloId[] = ['fazenda', 'casas']
+export const MODULO_ORDER: ModuloId[] = ['fazenda', 'casas', 'jogos']
 
 export const MODULO_HREF: Record<ModuloId, string> = {
   fazenda: '/dashboard',
   casas: '/casas',
+  jogos: '/jogos',
 }

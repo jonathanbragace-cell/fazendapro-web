@@ -24,8 +24,12 @@ export async function updateSession(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
   const path = request.nextUrl.pathname
   const isAuthPage = path === '/login'
+  // Salas dos Jogos Educativos: quem entra pelo código não tem conta. Estas
+  // páginas só falam com /api/sala/* e não abrem nenhuma outra parte do app.
+  const isSalaPublica =
+    path === '/sala' || path.startsWith('/sala/') || /^\/partida\/(brasil|americas)\.html$/.test(path)
 
-  if (!user && !isAuthPage) {
+  if (!user && !isAuthPage && !isSalaPublica) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url)

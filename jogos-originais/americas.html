@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Donos do Mapa: Américas</title>
+<meta name="claude:search" content="Jogo de estratégia por turnos no mapa das Américas, para crianças. De 2 a 6 jogadores no mesmo aparelho, ou um contra o computador, respondem perguntas de capitais, línguas, geografia e história para ganhar tropas e conquistar 35 países, por terra e por mar, com dados. Em português ou inglês. Mapa colorido em fundo azul de oceano. Também: jogo de tabuleiro, conquista de territórios, quiz de geografia.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* Donos do Mapa, edição por continente: um arquivo só, sem biblioteca. Paleta única (mar de dia) nos dois temas. */
+/* seis jogadores: seis cores */
+:root{--p0:#eef3f5;--p1:#ffc21a;--p2:#ee4b80;--p3:#2fb56d;--p4:#9a78f5;--p5:#43d3e8;--p6:#e5782b;--mar:#0a5f93;--mar2:#2a7eae;--noite:#08263d;--a:#ffc21a;--b:#d81e5b;--n:#eef3f5;--papel:#fff;--cinza:#51677a;--linha:#d5dfe6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--mar);color:var(--noite);color-scheme:light;font:500 17px/1.4 "Baloo 2","Trebuchet MS",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#jogo{height:100%;display:flex}
+#campo{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+#placar{flex:none;background:var(--noite);color:#fff;display:flex;align-items:stretch;gap:8px;padding:8px 12px}
+#placar[hidden]{display:none}
+.lado{flex:1;border-radius:12px;padding:4px 12px 8px;background:#123b5a;border:3px solid transparent}
+.lado.vez{border-color:var(--cor)}
+.lado p{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700}
+.lado p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lado p b{font-size:24px;line-height:1.1;font-weight:800;color:var(--cor)}
+.trilha{height:8px;border-radius:4px;background:#2b5474;overflow:hidden}
+.trilha i{display:block;height:100%;background:var(--cor);transition:width .4s}
+#rodada{align-self:center;text-align:center;font-size:14px;line-height:1.15;flex:none}
+#rodada b{display:block;font-size:22px;font-weight:800}
+.c1{--cor:var(--p1)}.c2{--cor:#ff6d9c}.c3{--cor:#4fd38d}.c4{--cor:#b49bff}.c5{--cor:var(--p5)}.c6{--cor:#ff9a52}
+.emb{flex:none;vertical-align:-2px;overflow:visible}
+.e0{fill:var(--p0);stroke:var(--noite);stroke-width:1.6}.e1{fill:var(--p1);stroke:var(--noite);stroke-width:1.6}.e2{fill:var(--p2);stroke:var(--noite);stroke-width:1.6}.e3{fill:var(--p3);stroke:var(--noite);stroke-width:1.6}.e4{fill:var(--p4);stroke:var(--noite);stroke-width:1.6}.e5{fill:var(--p5);stroke:var(--noite);stroke-width:1.6}.e6{fill:var(--p6);stroke:var(--noite);stroke-width:1.6}
+#placar .emb{margin-right:4px}#placar .emb path{stroke:none}
+#placar.varios{gap:4px;padding:6px 6px}.varios .lado{padding:2px 4px 5px;border-width:2px;text-align:center}.varios .lado p{display:block}.varios .lado p span{display:block;font-size:13px;line-height:1.25}.varios .lado p b{font-size:19px;white-space:nowrap}.varios .trilha{height:6px}.varios #rodada{font-size:12px;width:46px}.varios #rodada b{font-size:17px}
+@media(max-width:480px){.n5 .lado p span,.n6 .lado p span{font-size:12px}.n6 .lado,.n5 .lado{padding-inline:2px}}
+#mapa{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:linear-gradient(#0b689f,#084d7b)}
+#mapa svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);overflow:visible;cursor:pointer}
+.viz{fill:var(--mar2);stroke:var(--mar);stroke-width:1.5}
+.pais{fill:#c4e2f2;font-weight:700;text-anchor:middle;pointer-events:none}
+.uf{stroke:#fff;stroke-width:1.6;stroke-linejoin:round;transition:fill .35s,opacity .25s}
+.o0{fill:var(--p0)}.o1{fill:var(--p1)}.o2{fill:var(--p2)}.o3{fill:var(--p3)}.o4{fill:var(--p4)}.o5{fill:var(--p5)}.o6{fill:var(--p6)}
+.divisa{fill:none;stroke:var(--noite);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.pequeno .terra{display:none}
+.lista .emb{margin-right:6px}
+#mapa.quieto .fio,#mapa.quieto .rota,#mapa.quieto .ficha,#mapa.quieto .porto{display:none}
+.rota{fill:none;stroke:#fff;stroke-width:6;stroke-dasharray:1 11;stroke-linecap:round;pointer-events:none}
+.rota.viva{stroke:var(--a);stroke-width:7;stroke-dasharray:none}
+.porto{fill:#fff;pointer-events:none}
+.mira{fill:none;stroke:var(--a);pointer-events:none}
+.reg.borda{stroke:#fff;stroke-linejoin:round}
+.reg{fill:var(--noite);text-anchor:middle;font-weight:800;pointer-events:none}
+.sombra{fill:#06395c;pointer-events:none}
+.fio{stroke:#fff;stroke-width:1.8;opacity:.6;pointer-events:none}
+.apagado .uf:not(.alvo):not(.sel):not(.foco){opacity:.45}
+#mapa.regiao .ficha:not(.foco){opacity:.3}
+.uf.sel{stroke:var(--noite);stroke-width:6}
+.uf.alvo{stroke:var(--noite);stroke-width:4;stroke-dasharray:9 6}
+.uf.foco{stroke:var(--noite);stroke-width:6}
+.ficha{cursor:pointer;outline:none}
+.ficha .corpo{fill:var(--noite);stroke:#fff;stroke-linejoin:round}
+.ficha.d1 .corpo{stroke:var(--p1)}.ficha.d2 .corpo{stroke:#ff8fb3}.ficha.d3 .corpo{stroke:#4fd38d}.ficha.d4 .corpo{stroke:#b49bff}.ficha.d5 .corpo{stroke:var(--p5)}.ficha.d6 .corpo{stroke:#ff9a52}
+.ficha.sel .corpo,.ficha.alvo .corpo{fill:#fff}
+.ficha.sel text,.ficha.alvo text{fill:var(--noite)}
+.ficha:focus-visible .corpo{stroke:#fff;stroke-width:12}
+.ficha text{fill:#fff;text-anchor:middle;font-weight:700}
+.ficha .num{font-weight:800}
+.barco{pointer-events:none}
+#painel{flex:0 0 370px;min-height:0;background:var(--papel);overflow-y:auto;padding:16px 16px 24px;display:flex;flex-direction:column;gap:14px;border-top:6px solid var(--vez)}
+h1{margin:0;font-size:clamp(34px,5vw,46px);line-height:1;font-weight:800}
+h2{margin:0;font-size:24px;line-height:1.15;font-weight:800}
+h3{margin:0;font-size:17px;font-weight:800}
+p{margin:0}
+.leve{color:var(--cinza);font-size:15px}
+#painel>*{flex:none}
+#acao{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+button{font:inherit;font-weight:700;color:var(--noite);min-height:46px;padding:6px 14px;border-radius:12px;border:2px solid var(--linha);background:#fff;cursor:pointer;line-height:1.2}
+button:focus-visible,input:focus-visible{outline:4px solid #2a9bdc;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.forte{font-size:19px;font-weight:800;min-height:54px}
+body{--vez:var(--p1)}.v2{--vez:var(--b)}.v3{--vez:var(--p3)}.v4{--vez:#7650dd}.v5{--vez:var(--p5)}.v6{--vez:var(--p6)}
+.v2 .forte,.v4 .forte{color:#fff}
+.forte{background:var(--vez);border-color:var(--vez)}
+.dupla{display:flex;flex-wrap:wrap;gap:8px}
+.dupla>*{flex:1 1 40%}
+.lista{display:flex;flex-wrap:wrap;gap:8px}
+.lista button{flex:1 1 40%;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+.lista b{white-space:nowrap;background:var(--noite);color:#fff;border-radius:8px;padding:1px 9px}
+.opcao[aria-pressed=true]{background:var(--noite);border-color:var(--noite);color:#fff}
+.certa{background:#d9f5e3;border-color:#1c9a55}
+.errada{background:#ffe1e8;border-color:var(--b);text-decoration:line-through}
+.dica,.saber{border-radius:12px;padding:10px 14px;background:#fff3cf}
+.saber{background:#e2f1fa}
+.dica b,.saber b{font-weight:800}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+legend{padding:0;font-weight:800;margin-bottom:6px}
+label{display:grid;gap:4px;font-weight:700}
+input{font:inherit;font-weight:700;color:var(--noite);background:#fff;min-height:46px;padding:6px 12px;border:2px solid var(--linha);border-radius:12px;width:100%}
+.jogador{border-radius:12px;background:#f1f6f9;padding:8px;display:flex;align-items:center;gap:8px}
+.jogador input{flex:1 1 0}
+.idades{display:flex;gap:4px;flex:none}
+.idades button{width:46px;padding:0}
+.numeros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.numeros button{font-size:20px;font-weight:800}
+.idioma button{min-height:44px;padding:4px 10px}
+.podio{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.podio li{display:flex;align-items:center;gap:10px;background:#f1f6f9;border-radius:12px;padding:8px 12px;font-weight:700}
+.podio span{flex:1;overflow:hidden;text-overflow:ellipsis}
+#textoRegras p{margin-top:8px}
+.passo{display:flex;align-items:center;justify-content:center;gap:14px}
+.passo b{font-size:34px;min-width:54px;text-align:center;font-weight:800;line-height:1}
+.passo button{width:54px;height:54px;font-size:26px;padding:0}
+.duelo{display:flex;gap:8px;text-align:center}
+.duelo div{flex:1 1 0;background:#f1f6f9;border-radius:12px;padding:10px 6px;border:3px solid transparent}
+.duelo .ganhou{border-color:#1c9a55}
+.duelo p{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:18px}
+.duelo strong{display:block;font-size:26px;line-height:1.1;font-weight:800}
+.dado{width:40px;height:40px;border-radius:9px;background:var(--noite);display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:2px;flex:none;animation:rola .35s}
+.dado i{border-radius:50%}.dado i.p{background:#fff}
+@keyframes rola{from{transform:rotate(-140deg) scale(.6)}}
+#regioes{display:grid;gap:4px;border-top:2px solid var(--linha);padding-top:12px}
+#regioes button{display:grid;grid-template-columns:136px minmax(0,1fr) auto;align-items:center;gap:8px;border:0;padding:4px 8px;min-height:44px;text-align:left}
+#regioes button[aria-pressed=true]{background:#e2f1fa}
+.quadros{display:flex;flex-wrap:wrap;gap:1px}
+.cor{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-1px}
+.membros{padding:4px 8px 8px;font-size:15px}
+.lista button{min-height:54px}
+.lista small{display:block;font-weight:500;font-size:13px;color:var(--cinza)}
+#caminho{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+#caminho li,#caminho button{border-radius:999px;padding:4px 12px;font-size:15px;font-weight:700;border:2px dashed #9fb3c1;color:var(--cinza)}
+#caminho button{min-height:44px;border:2px solid var(--noite);color:var(--noite)}
+#caminho .pronto{border:2px solid #1c9a55;color:#0f6b39}
+#caminho .aqui{border:2px solid var(--noite);background:var(--noite);color:#fff}
+.rodape{display:flex;flex-wrap:wrap;gap:8px}
+.rodape button{flex:1}
+dialog{border:0;border-radius:18px;padding:22px;max-width:min(560px,calc(100vw - 32px));max-height:88vh;overflow:auto;color:var(--noite);background:#fff}
+dialog::backdrop{background:rgba(4,28,46,.7)}
+dialog ol{padding-left:24px;margin:12px 0;display:grid;gap:8px}
+dialog button{width:100%;margin-top:14px}
+.estudo{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.estudo li{background:#f1f6f9;border-radius:12px;padding:8px 12px}
+@media(orientation:portrait){
+ #jogo{flex-direction:column}
+ #campo{flex:none}
+ #mapa{flex:none;height:min(var(--h0),var(--h1))}
+ .inicio #mapa{height:min(var(--h2),var(--h3))}
+ .estuda #mapa{height:min(var(--h4),var(--h5))}
+ #painel{flex:1 1 0;padding-inline:max(16px,calc(50vw - 340px))}
+}
+@media(orientation:landscape) and (max-width:900px){#painel{flex-basis:44vw;padding-inline:14px}}
+@media(max-width:480px){#placar{gap:6px;padding:6px 8px}.lado{padding:2px 8px 6px}.lado p{font-size:15px}.lado p b{font-size:20px}#painel{padding-top:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="jogo">
+  <div id="campo"><header id="placar" hidden></header>
+  <section id="mapa" aria-label="Mapa"></section></div>
+  <section id="painel" aria-live="polite"><div id="acao"></div><div id="regioes"></div><div class="rodape" id="rodape"></div></section>
+</main>
+<dialog id="regras" aria-labelledby="tregras">
+  <h2 id="tregras">Como jogar</h2>
+  <div id="textoRegras"></div>
+  <button class="forte" id="fecharRegras">Entendi</button>
+</dialog>
+<dialog id="sair" aria-labelledby="tsair">
+  <h2 id="tsair">Sair desta partida?</h2>
+  <p id="psair" style="margin-top:8px">A partida atual será apagada.</p>
+  <button class="forte" id="ficar">Continuar jogando</button>
+  <button id="sairSim">Sair e começar outra</button>
+</dialog>
+<script>
+{
+"use strict";
+/* ===== 1. Dados. Cada mapa é um pacote em PACOTES, com os textos de cada idioma em falas. O resto do código lê tudo daqui.
+   Para abrir um continente novo: some um pacote com os mesmos campos. Ele vira botão no caminho sozinho. ===== */
+const PACOTES={};
+const CAMINHO=[{id:"brasil",pronto:true},{id:"americas"},{id:"europa"},{id:"africa"},{id:"asia"},{id:"oceania"},{id:"mundo"}];
+/* Américas. Formas: Natural Earth, domínio público, com o centro ampliado. Fronteiras conferidas em duas bases. */
+PACOTES.americas = {
+id:"americas",
+vista:[-15,-8,805,1016],
+raio:35,
+rMin:0,
+alturas:["122vw","56vh","84vw","38vh","76vw","34vh"],
+regras:{meta:{2:26,3:19,4:15,5:13,6:11},rodadas:{2:12,3:9,4:7,5:6,6:5},comeco:{2:[2],3:[1,2],4:[1,1,2],5:[1,1,2,2],6:[0,1,1,2,2]},ajudaPC:0,folegoPC:3,neutros:{BRA:3}},
+temas:["cap","hist","lugar","lingua","inv","geo"],
+nivelVizinho:2,
+semOficial:"CAN PRY",
+semInversa:"GTM PAN MEX BRA",
+terra:"ARG-BOL ARG-BRA ARG-CHL ARG-PRY ARG-URY BLZ-GTM BLZ-MEX BOL-BRA BOL-CHL BOL-PER BOL-PRY BRA-COL BRA-GUY BRA-PER BRA-PRY BRA-SUR BRA-URY BRA-VEN CAN-USA CHL-PER COL-ECU COL-PAN COL-PER COL-VEN CRI-NIC CRI-PAN DOM-HTI ECU-PER GTM-HND GTM-MEX GTM-SLV GUY-SUR GUY-VEN HND-NIC HND-SLV MEX-USA",
+mar:"BHS-USA BHS-CUB CUB-USA CUB-MEX CUB-JAM CUB-HTI HTI-JAM HND-JAM DOM-KNA ATG-KNA ATG-DMA DMA-LCA BRB-LCA LCA-VCT BRB-VCT GRD-VCT GRD-TTO TTO-VEN",
+pontos:{"BHS-USA":{USA:[322,300]},"CUB-USA":{USA:[318,322]},"CUB-MEX":{MEX:[228,386]},"CUB-HTI":{CUB:[414,400],HTI:[437,416]}},
+grupos:{latina:"MEX GTM SLV HND NIC CRI PAN CUB HTI DOM COL VEN ECU PER BOL PRY CHL ARG URY BRA"},
+nomes:{pacifico:[112,745],atlantico:[670,105],groenlandia:[560,40]},
+barcos:[[95,880,1],[690,225,0.7]],
+fichasSempre:false,
+/* regiões: bônus, cor na abertura e posição do nome */
+regioes:{
+S:{bonus:5,cor:"#3fae6b",pos:[560,745]},
+CB:{bonus:6,cor:"#e6507f",pos:[545,350]},
+C:{bonus:4,cor:"#ffb52e",pos:[120,560]},
+N:{bonus:3,cor:"#7d8bea",pos:[245,215]}},
+/* territórios: região, ficha x e y, ponto no mapa (se a ficha fica fora), nível e língua */
+territorios:{
+ARG:{reg:"S",x:445,y:925,ponto:0,nivel:1,lingua:"es"},
+BOL:{reg:"S",x:480,y:812,ponto:0,nivel:1,lingua:"es"},
+BRA:{reg:"S",x:625,y:740,ponto:0,nivel:1,lingua:"pt"},
+CHL:{reg:"S",x:330,y:915,ponto:[398,925],nivel:1,lingua:"es"},
+COL:{reg:"S",x:425,y:652,ponto:0,nivel:1,lingua:"es"},
+ECU:{reg:"S",x:283,y:740,ponto:[345,725],nivel:1,lingua:"es"},
+GUY:{reg:"S",x:592,y:646,ponto:0,nivel:2,lingua:"en"},
+PRY:{reg:"S",x:543,y:866,ponto:0,nivel:1,lingua:"es"},
+PER:{reg:"S",x:392,y:772,ponto:0,nivel:1,lingua:"es"},
+SUR:{reg:"S",x:716,y:643,ponto:[618,602],nivel:2,lingua:"nl"},
+URY:{reg:"S",x:622,y:928,ponto:[535,903],nivel:1,lingua:"es"},
+VEN:{reg:"S",x:497,y:592,ponto:0,nivel:1,lingua:"es"},
+BLZ:{reg:"C",x:250,y:424,ponto:[208,440],nivel:2,lingua:"en"},
+CRI:{reg:"C",x:258,y:615,ponto:[268,574],nivel:2,lingua:"es"},
+SLV:{reg:"C",x:160,y:556,ponto:[200,503],nivel:2,lingua:"es"},
+GTM:{reg:"C",x:166,y:474,ponto:0,nivel:2,lingua:"es"},
+HND:{reg:"C",x:316,y:481,ponto:[262,483],nivel:2,lingua:"es"},
+NIC:{reg:"C",x:239,y:529,ponto:0,nivel:2,lingua:"es"},
+PAN:{reg:"C",x:336,y:651,ponto:[335,597],nivel:2,lingua:"es"},
+ATG:{reg:"CB",x:690,y:312,ponto:[566,451],nivel:3,lingua:""},
+BHS:{reg:"CB",x:444,y:277,ponto:[366,333],nivel:3,lingua:"en"},
+BRB:{reg:"CB",x:748,y:508,ponto:[590,502],nivel:3,lingua:"en"},
+CUB:{reg:"CB",x:322,y:374,ponto:0,nivel:1,lingua:"es"},
+DMA:{reg:"CB",x:640,y:402,ponto:[572,474],nivel:3,lingua:"en"},
+GRD:{reg:"CB",x:672,y:567,ponto:[572,519],nivel:3,lingua:"en"},
+HTI:{reg:"CB",x:471,y:494,ponto:[443,428],nivel:2,lingua:"fr"},
+JAM:{reg:"CB",x:395,y:447,ponto:0,nivel:2,lingua:"en"},
+DOM:{reg:"CB",x:500,y:352,ponto:[476,422],nivel:2,lingua:"es"},
+KNA:{reg:"CB",x:588,y:318,ponto:[556,448],nivel:3,lingua:"en"},
+LCA:{reg:"CB",x:742,y:408,ponto:[577,494],nivel:3,lingua:"en"},
+VCT:{reg:"CB",x:660,y:486,ponto:[575,502],nivel:3,lingua:"en"},
+TTO:{reg:"CB",x:580,y:562,ponto:0,nivel:3,lingua:"en"},
+CAN:{reg:"N",x:245,y:112,ponto:0,nivel:1,lingua:"en"},
+USA:{reg:"N",x:205,y:215,ponto:0,nivel:1,lingua:"en"},
+MEX:{reg:"N",x:95,y:385,ponto:0,nivel:1,lingua:"es"}},
+/* perguntas escritas: tema e nível, na mesma ordem dos textos */
+banco:[["geo",1],["geo",1],["geo",1],["geo",1],["geo",1],["geo",1],["geo",2],["geo",2],["geo",2],["geo",2],["geo",2],["geo",2],["geo",2],["geo",2],["geo",2],["geo",3],["geo",3],["geo",3],["geo",3],["geo",3],["hist",1],["hist",1],["hist",1],["hist",1],["hist",1],["hist",1],["hist",2],["hist",2],["hist",2],["hist",2],["hist",2],["hist",2],["hist",3],["hist",3],["hist",3],["hist",3],["lingua",1],["lingua",2],["lingua",2],["lingua",2],["lingua",3]],
+falas:{},
+mapa:{"forma":{"ARG":"M521 890.9L517.9 893.4L517.6 894.7L511.8 900.8L510.2 903.6L509 906L506.8 907.1L504.3 910L504 912.3L502.7 913L503.4 914.5L508.9 915.5L509 916.8L507 918L506.4 919.9L509.5 920.4L508.4 922.3L498.9 929.1L493.6 931.5L481.3 935.3L468.7 938L463.7 938.2L464.7 940L463 941.9L459.8 944.4L458.7 946.5L454.4 947.9L448.8 948.8L442.1 948.5L440 949L438.3 953.1L443.9 953.9L446.5 952.6L447.2 953.5L445.7 955.1L442.7 955.7L439.9 954.9L436.9 956L441.2 956.2L436.1 958L433.5 959.4L431.3 962.6L428.5 964.6L425 964.9L419.6 966.4L414.4 969.2L413.8 970.5L417.5 972.2L422.2 972.1L423.3 972.8L421.7 974.8L413.1 977.8L408.1 980.1L406.5 982.1L398.9 984.2L396.5 986.2L397 988.3L398.7 990L390.7 989.5L379.6 990.1L377.3 988.9L378.6 986.3L373.8 986.7L372.3 984.9L373.3 982.4L375.3 982.3L381 979.2L380.5 977.7L382 976.4L385.1 975.3L387.1 973.2L386.4 971.9L388.3 971.1L387.9 969.9L390.9 968.6L387.4 967.3L392.1 967L392.8 965.8L388.8 965.9L390.3 964.3L389.3 962.7L390.5 961.7L388.1 961.2L389.1 958.8L391.8 957.9L391.3 956.3L392.2 952.9L396.3 948.6L397.9 946.2L401.8 945L401.4 941.3L402.3 937.7L403.8 936.3L409.4 934L409.9 931L414.7 926.3L416.4 925.8L418 921.7L416.4 921.8L416.3 918.4L414.1 914.7L415.2 912.7L419.3 909.1L421.1 908.6L422.3 905.8L422.1 903.7L424.1 902.5L426.6 899L431.6 896L435.8 891.8L440.4 890.6L439.2 888.2L441.3 886.1L440.8 882.8L443.4 880.4L442.2 879.3L445.8 876.5L454.7 873.3L459.8 866.9L458.4 866.2L464.1 861.9L467.5 860.8L469.5 858.7L473 859.7L479.5 858.6L483.4 858.5L484.6 861.6L489.4 856.5L491 855.8L499.7 854L500.8 855L503.7 856.5L505.1 858.7L510 860.3L511 861.1L514.9 861.3L519.7 860.9L523 862L529.8 863L533.6 863L534.7 864.1L530.6 868.2L527.1 871L526.5 872.4L521.4 876.4L532.5 875.1L538 874.1L540.9 872.2L543.3 872.1L546.7 869.2L552.2 865.9L554.4 863.6L557.1 859L560.7 857.8L562.2 858.1L562.1 861L558.1 866.6L553.6 869.4L549.5 871.1L546.5 873.5L540.9 876.6L527.7 886.5ZM393.6 997.4L397.2 991L398.4 991.6L397 992.7L402.1 994.6L406.8 995.6L412 995.6L410.8 996.3L404.5 997.2Z","BOL":"M445.3 837.2L444.7 835.4L446.8 834.3L451.8 830.7L453.6 828L450.6 827.7L449.5 824.4L452.7 821.4L451 819.9L453.1 817.1L457.6 813.7L456.4 810.3L457.7 808.8L458.9 804.2L462.7 800.9L455.7 790.7L463.7 789.8L464.8 790.4L468.6 789L472.7 785.8L476.5 785L478.3 783.3L483.9 780.4L488.5 777.2L493.8 774.9L503.1 772L503.6 773.1L502.8 776.3L501 778.2L501.1 781.5L499.9 784L500.1 785.8L502.3 789.3L506.4 790.4L507 791.6L511.5 791.2L515 790.3L517 791L519.7 790.3L521.8 792.1L527.1 791.7L529.8 793.8L536.5 791.8L541 792.7L540.3 795.7L540.8 798.5L539.8 801.9L537 802.8L539.1 804.7L537.6 810.3L551.8 806.8L553.6 806L551.5 809L550.6 813L553.3 814L554.6 813.6L554.7 818.4L550.6 824.5L546 829.7L547.6 830.7L544.6 832.6L545.4 830.3L539.2 828.8L531.3 830.9L515 837L512.6 840L508.1 843.9L506.9 847.1L500.8 855L499.7 854L491 855.8L489.4 856.5L484.6 861.6L483.4 858.5L479.5 858.6L473 859.7L469.5 858.7L467.5 860.8L464.1 861.9L458.4 866.2L454.7 867.1L452.1 867.2L452.4 862.9L451.3 860.6L451.8 858.8L449.2 857L450.1 855.1L448 854.5L448.8 852.1L450.6 850.6L449.7 850L452.5 847.8L448.3 845.7L448.6 840.1L446.6 839.7Z","BRA":"M509 668.9L513.3 672.4L514.6 672.8L517.3 671.8L521.9 668.7L523.6 671.4L528.3 665.8L532.6 663.2L535.5 660.3L537.4 659.8L539.7 657.4L541 653.9L548.1 648.6L548.5 646.4L543.1 647.3L541.9 646.7L542.4 643.4L541.2 639.1L541.8 634.5L538.6 631.5L536.5 628.1L537.5 627.3L538.9 628.6L542.2 627.9L544.3 629.9L551.7 628.2L554.5 631.3L556.7 629.9L557.7 625.6L560.8 623.2L563.2 623.3L569.2 619.5L572.1 616.1L574.7 615.2L577.4 611.7L579 608.8L577.9 606.5L583.4 604.7L584.6 606.3L583.9 610.5L582.6 613.2L585.4 613.2L586.4 614L585.9 615.9L587.2 618.9L585.8 622L584.1 623.7L584 626.5L582.2 631L581.5 634.5L582 638L583.1 638.7L582.5 642.9L586.4 647.5L589.4 648.4L592.6 646.6L592.9 644.9L594.6 642.8L597.1 642.8L597.8 641.2L601.2 639.6L603 636.8L605.7 634.9L607.8 635.7L610.8 634.1L614.5 634L615.6 631.5L614.2 629.2L616.1 626.3L617.6 627L620.4 625.8L623.8 623L626.3 625.1L629.7 626.1L632.8 622.7L634.6 623.2L636 621.8L636.6 623L638.6 622.6L640.8 619.9L647.3 603.5L650 598.8L651 595.7L653.1 597.4L653.7 601.7L653.5 605.9L655 616.6L656.1 620.2L659.3 620.7L659.1 625.8L656 630.3L651.4 638.6L647.7 642.4L646.4 646L643.6 650.6L643.1 653.3L640.2 658L638.8 658.1L635.2 661.2L640.5 659.7L645.8 654.2L649.1 650.2L648.7 652.1L649.2 658.1L650.8 659.9L654 656.9L655.8 657.1L658.9 654.1L655.9 662.6L656 663.3L659.3 655.7L660.9 654.2L663.4 650.1L664.8 650.7L665.6 645.9L668.5 640.9L673.3 638L676.8 638L677.8 639.4L680.2 639L683.3 640.7L684.5 640.3L684.7 643.6L686.7 640.4L688.8 642.1L689.1 644.8L687.4 647.5L687.8 648.3L689.5 645.7L686.2 655.9L688.3 653.3L689.7 648.9L691 648L690 651.3L691.9 648.4L694.8 646.4L695.5 645L697.9 644.7L701.4 646.1L703.6 644.7L706.4 645.1L711.3 641.7L714 641L720.7 645.4L722.1 648.9L725.5 653.2L728.2 653.4L731.4 651.5L733.4 651.1L734.2 654.3L734 661.2L733.3 668.8L731.9 674.9L728.3 684.2L726.8 687.3L718.6 700.9L715 705.2L710.9 712.2L707.9 718L703.1 725.7L701.4 727.3L701.1 725L699.8 726.8L699 729.8L696.4 734.1L695.5 738.1L693.7 742.7L691.3 752L685.2 764.3L684.3 767.1L679.8 772.6L678.1 775.8L676.4 780.5L668.2 791.9L664.8 795.3L661.3 800.3L660.3 803.1L659 804.6L654.8 807.7L652.2 810.2L650.6 813L645 815.3L645 813.9L643.3 816.1L639.6 817.1L634.2 820L633.1 821.9L631.2 822.9L626.5 827L623.2 828.2L615.9 833.2L606.7 840.5L603.1 844L602.2 843.5L599.6 845.6L601.2 845.6L599.5 847.3L595.6 853.1L594.8 855.9L591.3 861.4L588.4 864.8L584.3 867.5L579.5 871.4L572.2 878.6L568.4 881.9L562.9 886.1L554.8 891.2L555.6 889.7L558.4 888.7L563.2 885.4L564 884.2L568.6 880.9L570.5 878.2L566.6 879.9L562.2 884.4L557.7 887.1L554.5 890.3L554 891.7L547.3 897.7L540.5 902.1L539.7 901.8L541.2 899.4L545.4 896.5L543.2 895.5L543.2 894L540.6 893.8L539.2 892.4L535.2 892.2L534.1 890.9L530.2 892.8L530.3 890.7L527 889.1L523.7 890.7L521 890.9L527.7 886.5L540.9 876.6L546.5 873.5L549.5 871.1L553.6 869.4L558.1 866.6L562.1 861L562.2 858.1L560.7 857.8L557.1 859L559.2 856.6L564.5 848.8L562.3 848.2L559.1 850L556.1 850.9L556 848.8L558 843.2L557.3 841.4L554.7 842L553.6 841.2L548.8 843.5L541 844.7L545.1 837.3L544.6 832.6L547.6 830.7L546 829.7L550.6 824.5L554.7 818.4L554.6 813.6L553.3 814L550.6 813L551.5 809L553.6 806L551.8 806.8L537.6 810.3L539.1 804.7L537 802.8L539.8 801.9L540.8 798.5L540.3 795.7L541 792.7L536.5 791.8L529.8 793.8L527.1 791.7L521.8 792.1L519.7 790.3L517 791L515 790.3L511.5 791.2L507 791.6L506.4 790.4L502.3 789.3L500.1 785.8L499.9 784L501.1 781.5L501 778.2L502.8 776.3L503.6 773.1L503.1 772L493.8 774.9L488.5 777.2L483.9 780.4L478.3 783.3L476.5 785L472.7 785.8L468.6 789L464.8 790.4L463.7 789.8L455.7 790.7L451.5 791.2L446.5 792.9L443.8 792.9L446.3 780.8L438.6 785.7L434.3 786.6L427.7 787.5L426.1 783.8L421.1 783.6L416.4 784.2L419.6 781.5L419.7 780.5L416.2 778.2L415.7 776.8L413.6 776L411.3 772.9L412.2 771.5L409 770L409.7 768.4L412.8 767.5L412 765.7L412.8 764.1L416.2 761.8L419.6 760.4L421.2 758.3L420.2 756.3L424 751.8L425.9 747L428.3 746.2L434.3 742.5L439.7 739.5L443.8 738.6L450.6 736.5L453.1 734.4L457.9 733.4L459.6 734.5L461.8 734.5L463 733.4L469.3 717.3L475.1 701.5L473.9 698.9L473.1 694.5L470.3 693.3L468.8 691.7L470.2 683.7L473.3 682.8L477.6 680.7L481.1 681.1L481.6 678.5L479.5 676.7L473.5 677.8L474.6 670.3L478 669L481.1 669L494.8 666.3L494.1 665.1L495.1 663.3L497.1 665.5L499.2 664.7L503.4 660.2L505.1 660.1L507.3 664.9L506.5 669.6ZM659.1 639.7L662.6 637.7L666.1 637L667.3 637.7L665.6 642.7L661.9 650.6L660.4 650.5L659.6 652.6L657.9 652.4L657 654.6L655.4 656L650.5 657.9L649.6 653L651.1 650.8L649.8 650.7L650.5 646.9L651.9 642.7L655 640.1ZM659 634.8L658 637.8L654.6 638.7L655.3 636.5ZM641.6 657.8L640.8 658.3L643.3 653.8L644.9 649L647.2 647.1L647.7 648.2L646.3 652.1Z","CHL":"M434.7 843.8L440 842.3L441.7 840.1L441.5 839L445.3 837.2L446.6 839.7L448.6 840.1L448.3 845.7L452.5 847.8L449.7 850L450.6 850.6L448.8 852.1L448 854.5L450.1 855.1L449.2 857L451.8 858.8L451.3 860.6L452.4 862.9L452.1 867.2L454.7 867.1L458.4 866.2L459.8 866.9L454.7 873.3L445.8 876.5L442.2 879.3L443.4 880.4L440.8 882.8L441.3 886.1L439.2 888.2L440.4 890.6L435.8 891.8L431.6 896L426.6 899L424.1 902.5L422.1 903.7L422.3 905.8L421.1 908.6L419.3 909.1L415.2 912.7L414.1 914.7L416.3 918.4L416.4 921.8L418 921.7L416.4 925.8L414.7 926.3L409.9 931L409.4 934L403.8 936.3L402.3 937.7L401.4 941.3L401.8 945L397.9 946.2L396.3 948.6L392.2 952.9L391.3 956.3L391.8 957.9L389.1 958.8L388.1 961.2L390.5 961.7L389.3 962.7L390.3 964.3L388.8 965.9L392.8 965.8L392.1 967L387.4 967.3L390.9 968.6L387.9 969.9L388.3 971.1L386.4 971.9L387.1 973.2L385.1 975.3L382 976.4L380.5 977.7L381 979.2L375.3 982.3L373.3 982.4L372.3 984.9L373.8 986.7L378.6 986.3L377.3 988.9L379.6 990.1L390.7 989.5L398.7 990L394.5 989.9L392.4 990.6L385 992L382.7 995L380.9 995.4L376.4 994.9L376.1 993.8L379.2 993.6L381.7 992.2L375.3 993.9L372 994L374.6 992.5L381.2 991.8L375 991.8L371.8 993.5L367.2 992.5L366 991L372.6 990.8L366.9 989.7L368.9 988.6L363.8 988L362.4 986.9L365.3 985.9L367.7 987L367.9 986.2L365.5 985.4L367.5 984.7L368.1 981.1L367.5 978.6L373.6 978.4L367.2 977.7L370.8 975.9L364.9 974.3L361.6 974.5L366.6 972.8L365.9 971.9L371.9 971.4L374.4 970.2L372.1 972.5L375.6 971.2L375 970.3L378.6 969.7L377.9 968.5L382.3 967.5L383.1 966.4L379.3 965.7L381.6 963.8L384.4 959.1L386.8 959.4L386.8 957.8L384.5 957.7L385.9 956.7L383.6 956.5L381.7 957.4L378.2 957.4L377.1 955.3L380.2 951.4L382.4 950.2L384.3 948L382.8 944.9L383.6 943.6L382.4 942.4L383.3 940.3L386.3 940.1L387.6 938.1L389.8 936.8L392.6 933.4L396.3 931.2L399.1 927.1L402.5 924.7L402.5 922.4L403.9 921.7L406 919L405.5 913.7L406.5 909.9L409 908.8L410.4 906.4L409.5 903.2L413.2 900.2L415.2 896.9L420.8 889.5L421 886.7L424.3 883.3L423.9 880.6L425.9 875.8L427.2 874.5L425.6 873.7L426.3 871.9L428.8 870.5L433.2 862.4L433.3 858.1L435.2 852.5L434.8 849.4L435.2 844.1ZM397.2 991L393.6 997.4L388.2 997.3L384 997.8L376.9 997.3L383.5 996.6L383.2 995.3L386.3 996.5L392.3 996.2L387.7 995.7L387.3 994.7L392 993.7L386.3 993.2L392.6 990.8ZM376.6 963.1L372.4 962.9L373.9 961.6L376.1 957.7L379.6 957.9L379.5 959.9L377.1 960.4L379.3 961.5ZM367.3 982.2L365.9 984.8L364 983.5L363.2 984.4L360.3 984.3L365.6 980.9ZM372.5 994.6L376.1 995.4L373.8 996.2L370 996L367.4 995ZM388 997.9L394.9 998.4L395.5 999.4L389.8 998.5L388.8 999.3L386.3 998.6ZM375.9 966.7L374.2 967.1L375.3 969.1L372.7 969.9L369.8 967.8L375 965.8Z","COL":"M467.3 534.1L464.4 535.7L458.9 537.9L454.8 545.6L452.1 547.2L448.7 551.8L446 557.5L443.6 568.5L442.7 570.5L438.2 577.6L438.4 578.5L442.4 576.6L443.7 578.4L445.9 578.5L447.3 585.4L450.4 588.6L450.9 592.8L449.6 594.7L448.7 599.8L449.1 602L452.2 602.7L453.5 606.3L455.9 607.5L459.6 606.4L464.9 606.2L467.6 605.7L472.3 603.8L475.6 604.8L479.2 604.7L486.4 614.2L488.4 614.3L490.7 612.8L498.1 611.8L502 610.6L505.5 608.7L508.8 608.7L510 611.3L507.4 615.9L507.1 617.8L504.5 622L504.2 626.3L503.1 631.8L504.4 639.4L507.7 644.1L507.1 645.3L500.8 651.7L503.2 652.3L507.2 656.2L509.1 667.4L509 668.9L506.5 669.6L507.3 664.9L505.1 660.1L503.4 660.2L499.2 664.7L497.1 665.5L495.1 663.3L494.1 665.1L494.8 666.3L481.1 669L478 669L474.6 670.3L473.5 677.8L479.5 676.7L481.6 678.5L481.1 681.1L477.6 680.7L473.3 682.8L470.2 683.7L468.8 691.7L470.3 693.3L473.1 694.5L473.9 698.9L475.1 701.5L469.3 717.3L463 733.4L459.2 730.1L456.8 730.9L454.5 730.5L464.3 719L464.2 718.1L454.9 715.4L448.7 717.5L444.5 716.3L441.3 718.5L435.9 720.3L433 719.9L429.6 720.9L426.3 720.1L426.9 718L426.4 715.6L422.6 714.7L422.9 713.1L421 710.4L418.4 710.1L416.1 708.7L413.6 708.3L411.7 704.5L406.9 701L404.9 701L402.4 699.8L400.4 700.6L392.3 698.5L389.9 696.6L386.5 695.8L383.7 698.3L377.7 698.3L370.6 697L370.1 694.7L367.6 693.9L366.8 692.7L365 692.9L358.1 690.7L352.8 688.2L350.2 686.4L347.8 684.5L348.8 683L351.3 681.9L354.5 682.6L354.9 680.9L353.8 679.4L354.1 676.5L355.3 675.1L358.9 674L361.6 674.1L366.2 671.2L368.5 669.2L368.2 667.3L370.2 666.8L372.5 663.4L373.4 663.3L378 656.1L375.2 656.5L375.1 654.5L373.8 656L372.8 654.6L373.2 652.2L371.6 652.2L374.2 650.3L375.4 646.1L374.7 644.7L374.6 639.8L374.1 637.2L372.1 635.7L375.5 633.7L376.7 632.2L373.6 627.1L374.7 625.7L375.5 622.5L374.4 620L373 620.1L368.9 614.1L367.4 612.9L368.7 609.8L370.1 608.4L370.4 605.9L372.6 608.1L376.5 605.6L376.6 603.7L379.1 601.6L376.1 595.1L375 594.1L376.7 591.6L378.4 593.9L380.5 595.2L384.7 599.5L383.4 601.3L384.3 602L386.3 600.7L386.1 596.2L385.5 593.9L384 592.4L387.7 590.3L394.5 585.4L396.9 581L400.6 578.2L404.7 577.5L405.4 576.1L404.3 573.2L405.9 569L406.6 565.1L404.2 566.8L406.8 563.6L408.6 559L411.2 556.9L418 550.2L423.7 551.7L422.7 553.8L424.4 555.2L427.2 549.5L427.6 546.9L429.7 545.5L433.4 546.3L440.3 545.4L448.6 538L454.7 534.7L456.6 529.8L458.8 528.8L462.2 525.7L465.1 525.3L468.1 526.6L469.6 531Z","ECU":"M400.4 700.6L395.6 701.2L398.1 704L400.2 705.4L400 709.5L397.8 709.4L395 715.9L387.4 722.5L379.1 727.4L362.7 732.3L358.2 736L357.5 737.3L355.9 736.5L354.8 740.1L351.1 745.3L351 747.5L348.6 748.5L345.7 751.5L342.3 751L338.2 746.7L336.1 746.9L331.5 745.3L328.2 746.8L326.8 746.1L328.6 744.5L326.5 743.1L329.3 742.6L331 741.4L329.7 737.1L329 736.7L333 735.2L334.5 733.9L337.1 728.9L335.9 726.8L335.6 723.9L335 727.4L333 728.7L333.3 726.7L329.5 730.2L327.2 729.4L323.9 727.1L321.7 726.6L320 725L322.7 723.9L322.7 721.4L321.7 719.4L322.1 716.9L320.6 713.8L321.5 712.7L325.5 711.5L326.9 708.7L328.3 709.2L326.5 706.4L331.5 702.6L332.7 700.9L333 698.1L332.1 694L337.2 691.9L349.6 689.2L350.6 688.1L350.2 686.4L352.8 688.2L358.1 690.7L365 692.9L366.8 692.7L367.6 693.9L370.1 694.7L370.6 697L377.7 698.3L383.7 698.3L386.5 695.8L389.9 696.6L392.3 698.5ZM331.6 732.8L329.6 733L330.3 730.6L332.3 729.8L334.6 730.4L332.1 731.6Z","GUY":"M577.9 606.5L572.8 599.3L575.4 594.9L575 590.4L575.7 589L579.6 587.1L582.7 584.2L583.5 581.7L580.7 581.4L580.2 577.9L582.2 573.5L583.4 573.1L586.6 569.5L588.5 565.9L587 563.2L588.5 565.1L590 564.9L593.9 567.6L598.6 573.1L599.7 575.5L599.5 579.1L598.5 581.7L598 585.9L600 581.2L603.6 581.1L609.6 587.8L609.1 594.3L607.9 597.1L608.7 598.3L607.5 600.9L604.3 602.1L602.4 604.6L602.9 606.2L600.6 612.5L600.6 614.5L601.9 617.8L603.9 620.8L606 619.9L606.1 625.3L607.3 627.7L609.1 633.6L610.8 634.1L607.8 635.7L605.7 634.9L603 636.8L601.2 639.6L597.8 641.2L597.1 642.8L594.6 642.8L592.9 644.9L592.6 646.6L589.4 648.4L586.4 647.5L582.5 642.9L583.1 638.7L582 638L581.5 634.5L582.2 631L584 626.5L584.1 623.7L585.8 622L587.2 618.9L585.9 615.9L586.4 614L585.4 613.2L582.6 613.2L583.9 610.5L584.6 606.3L583.4 604.7Z","PRY":"M544.6 832.6L545.1 837.3L541 844.7L548.8 843.5L553.6 841.2L554.7 842L557.3 841.4L558 843.2L556 848.8L556.1 850.9L559.1 850L562.3 848.2L564.5 848.8L559.2 856.6L557.1 859L554.4 863.6L552.2 865.9L546.7 869.2L543.3 872.1L540.9 872.2L538 874.1L532.5 875.1L521.4 876.4L526.5 872.4L527.1 871L530.6 868.2L534.7 864.1L533.6 863L529.8 863L523 862L519.7 860.9L514.9 861.3L511 861.1L510 860.3L505.1 858.7L503.7 856.5L500.8 855L506.9 847.1L508.1 843.9L512.6 840L515 837L531.3 830.9L539.2 828.8L545.4 830.3Z","PER":"M463 733.4L461.8 734.5L459.6 734.5L457.9 733.4L453.1 734.4L450.6 736.5L443.8 738.6L439.7 739.5L434.3 742.5L428.3 746.2L425.9 747L424 751.8L420.2 756.3L421.2 758.3L419.6 760.4L416.2 761.8L412.8 764.1L412 765.7L412.8 767.5L409.7 768.4L409 770L412.2 771.5L411.3 772.9L413.6 776L415.7 776.8L416.2 778.2L419.7 780.5L419.6 781.5L416.4 784.2L421.1 783.6L426.1 783.8L427.7 787.5L434.3 786.6L438.6 785.7L446.3 780.8L443.8 792.9L446.5 792.9L451.5 791.2L455.7 790.7L462.7 800.9L458.9 804.2L457.7 808.8L456.4 810.3L457.6 813.7L453.1 817.1L451 819.9L452.7 821.4L449.5 824.4L450.6 827.7L453.6 828L451.8 830.7L446.8 834.3L444.7 835.4L445.3 837.2L441.5 839L441.7 840.1L440 842.3L434.7 843.8L426.2 840.8L424.7 838.6L419 837.4L415.6 835.9L412.3 835.7L406.1 834.3L401.7 833.7L398.4 832.4L388.3 830L383.9 826.9L379.6 825.4L375.1 820.4L376.5 819.9L377.6 817.8L370.8 809.9L367.2 808L366.6 805.2L361.8 802.6L360.8 799.3L355.6 793.8L352.7 788.3L351.1 786.6L348.9 782.3L345.9 779.1L341.3 776.1L336.5 769.7L332 766.2L322.8 763L318.5 760.9L319.1 758.8L321.8 758.4L320.9 755.9L317.9 753L318.7 751.8L315.5 748.5L316.2 745.3L321.3 741.3L322.6 739.9L329 736.7L329.7 737.1L331 741.4L329.3 742.6L326.5 743.1L328.6 744.5L326.8 746.1L328.2 746.8L331.5 745.3L336.1 746.9L338.2 746.7L342.3 751L345.7 751.5L348.6 748.5L351 747.5L351.1 745.3L354.8 740.1L355.9 736.5L357.5 737.3L358.2 736L362.7 732.3L379.1 727.4L387.4 722.5L395 715.9L397.8 709.4L400 709.5L400.2 705.4L398.1 704L395.6 701.2L400.4 700.6L402.4 699.8L404.9 701L406.9 701L411.7 704.5L413.6 708.3L416.1 708.7L418.4 710.1L421 710.4L422.9 713.1L422.6 714.7L426.4 715.6L426.9 718L426.3 720.1L429.6 720.9L433 719.9L435.9 720.3L441.3 718.5L444.5 716.3L448.7 717.5L454.9 715.4L464.2 718.1L464.3 719L454.5 730.5L456.8 730.9L459.2 730.1Z","SUR":"M632.9 589.8L630.4 594.4L629.9 600.5L630.3 605.1L632.5 609.5L630.4 615.1L630.1 618.6L628.1 623.1L626.3 625.1L623.8 623L620.4 625.8L617.6 627L616.1 626.3L614.2 629.2L615.6 631.5L614.5 634L610.8 634.1L609.1 633.6L607.3 627.7L606.1 625.3L606 619.9L603.9 620.8L601.9 617.8L600.6 614.5L600.6 612.5L602.9 606.2L602.4 604.6L604.3 602.1L607.5 600.9L608.7 598.3L607.9 597.1L609.1 594.3L610.6 589.4L611.4 588.5L615.4 588.1L619.5 588.6L620.5 586.4L628.2 583.9L634 584.4Z","URY":"M540.5 902.1L535.6 906L532.1 908.1L526.3 910.6L521.5 911L518 912.3L513.5 912.3L512 911.7L507.2 912.8L504.7 911L507 907.4L509.9 905.5L510.2 903.6L511.8 900.8L517.6 894.7L517.9 893.4L521 890.9L523.7 890.7L527 889.1L530.3 890.7L530.2 892.8L534.1 890.9L535.2 892.2L539.2 892.4L540.6 893.8L543.2 894L543.2 895.5L545.4 896.5L541.2 899.4L539.7 901.8Z","VEN":"M551.7 535.3L552 537L551 538.7L546.2 538.1L548.1 536.4L549.9 537.3ZM587 563.2L588.5 565.9L586.6 569.5L583.4 573.1L582.2 573.5L580.2 577.9L580.7 581.4L583.5 581.7L582.7 584.2L579.6 587.1L575.7 589L575 590.4L575.4 594.9L572.8 599.3L577.9 606.5L579 608.8L577.4 611.7L574.7 615.2L572.1 616.1L569.2 619.5L563.2 623.3L560.8 623.2L557.7 625.6L556.7 629.9L554.5 631.3L551.7 628.2L544.3 629.9L542.2 627.9L538.9 628.6L537.5 627.3L536.5 628.1L538.6 631.5L541.8 634.5L541.2 639.1L542.4 643.4L541.9 646.7L543.1 647.3L548.5 646.4L548.1 648.6L541 653.9L539.7 657.4L537.4 659.8L535.5 660.3L532.6 663.2L528.3 665.8L523.6 671.4L521.9 668.7L517.3 671.8L514.6 672.8L513.3 672.4L509 668.9L509.1 667.4L507.2 656.2L503.2 652.3L500.8 651.7L507.1 645.3L507.7 644.1L504.4 639.4L503.1 631.8L504.2 626.3L504.5 622L507.1 617.8L507.4 615.9L510 611.3L508.8 608.7L505.5 608.7L502 610.6L498.1 611.8L490.7 612.8L488.4 614.3L486.4 614.2L479.2 604.7L475.6 604.8L472.3 603.8L467.6 605.7L464.9 606.2L459.6 606.4L455.9 607.5L453.5 606.3L452.2 602.7L449.1 602L448.7 599.8L449.6 594.7L450.9 592.8L450.4 588.6L447.3 585.4L445.9 578.5L443.7 578.4L442.4 576.6L438.4 578.5L438.2 577.6L442.7 570.5L443.6 568.5L446 557.5L448.7 551.8L452.1 547.2L454.8 545.6L458.9 537.9L464.4 535.7L467.3 534.1L465.1 536.5L460 538.4L458.9 539.4L458.9 541.8L460.3 545.2L462.8 547.7L461.6 548.1L463.2 552.1L462.2 556.5L458.1 562.1L455.8 566.7L457.5 570.5L460.2 573.4L459.8 574.7L460.9 577.2L462.9 577.3L466.1 575.7L469 572.1L469.7 566.7L469.4 564.9L467.3 560.5L465.8 558.8L464 551.2L465.1 550.2L465 548.2L467.7 547.4L473.5 543.6L477 542.4L480.9 540.3L483.3 537.7L485.2 538.8L486.6 537.2L486.1 535.3L481.5 536.4L480.4 532.5L481.4 529.2L483.9 527.7L486 530.3L487.4 536.8L488.3 537.9L493.2 536.9L497.9 537.6L502.9 541.1L504.3 545.1L503.7 546.2L504.7 549.6L505.7 550.6L508.8 550.5L517.2 547.9L518.8 547.1L526.9 545.7L531 550.4L538.6 551.9L541.5 551.1L548.3 545L551.8 544.6L551.5 543.2L547.2 542.8L551.4 541.7L555.1 541.4L558.1 540.1L562.8 538.8L567.2 538.8L570.6 537.7L565.9 541.1L560.8 542.1L562.8 544.4L562.4 548.2L564.6 546.2L566.3 551.2L568.3 548.2L570.2 549.3L570.9 551L573.2 548.5L575.7 551.5L578.4 552L580.3 554.1L577.9 558.1L575.9 564.8L572.5 565.6L575.3 567.4L580 564.1L582.9 564.1L584.2 562.8Z","BLZ":"M198.2 440.8L198.8 438.4L201.7 439.1L202.9 438.3L206.3 433.3L207.3 430.9L210.3 430.4L209.4 432.1L212.2 432.1L212.2 435.6L209.1 443.5L209.9 444.9L208.2 449.9L208.3 453.5L207.1 458.6L203.5 464L201.7 464.7L199.1 468.3L198.8 470.3L194.5 470.3L196.7 451.9Z","CRI":"M290.4 577.6L289.2 578.6L286.6 577.1L284.4 579.2L284.7 585.2L288 587.1L288 587.9L285.3 590.1L286.4 591.7L286.4 594.4L283.9 596.3L285.1 597.2L286.4 600.1L282.3 595.6L281.5 592.1L277.8 589.9L276.5 590L279.4 593.2L279.6 594.7L275.6 593.8L272.5 591L274.2 588.3L273.6 584.8L269.4 580.8L264.2 577.5L260.1 576.2L257.3 574.1L257.4 571.9L256.2 570.1L247.7 563.7L249.4 567.6L252.5 569.2L253.7 571.1L250.5 574.5L247.3 570.6L242.7 568.8L240 564.9L239.3 560.7L241.6 557.2L241.4 555.4L237.8 552.7L240 551.5L240.1 550.3L241.8 548.4L252.6 553.1L255.6 551.7L261.1 553.2L264 556.7L269.6 557.7L271.9 556.3L272.2 555L275.5 562.6L281 569.7L282.6 570.6L286.9 575.9Z","SLV":"M191.5 493.4L194.5 494.2L199.6 499.7L202 500.7L202.4 502.7L206.7 500.7L208.8 502.5L211.3 502.5L212.4 503.8L210.9 510.4L210.8 512.2L209.3 513.8L206 513.9L199.5 511.7L201.7 513.4L197.2 511.5L192.1 508.1L185.6 506.5L182.1 503.6L182 502L185 498.9L186.5 498.5L189.1 496L189.3 493.4Z","GTM":"M157.7 490L158.7 487.9L158.5 486L160 482.2L158.7 479.7L159 478.5L165 467.4L180 467.5L180.7 462.6L178.3 460.8L177.7 457.9L174.8 455.5L170.4 449.8L175.2 449.8L176.2 441.4L198.2 440.8L196.7 451.9L194.5 470.3L198.8 470.3L202.3 472.3L203.3 471L202.7 469.4L207.1 472.9L197 482.1L194.8 483.1L193.6 486.3L194.1 490.4L191.5 493.4L189.3 493.4L189.1 496L186.5 498.5L185 498.9L182 502L182.1 503.6L176.1 500.3L169.7 500L167.1 498.9L162.2 495Z","HND":"M279.5 484.8L275.4 484.6L272.6 486.3L268.2 488.3L262.4 489.1L259.1 490.9L256.2 490.6L253.1 488L251.2 489L250.4 491.5L248.5 492.8L248.1 495.9L245.2 497.9L243.7 499.8L239.9 502.7L239.1 504.2L236.3 502.1L235.5 500.6L233.9 501.5L231.3 505.2L225.7 505.1L225.2 506.1L225.9 512.5L223 513.9L222.4 516.6L221 517.6L217.2 517.5L215.3 511.4L210.9 510.4L212.4 503.8L211.3 502.5L208.8 502.5L206.7 500.7L202.4 502.7L202 500.7L199.6 499.7L194.5 494.2L191.5 493.4L194.1 490.4L193.6 486.3L194.8 483.1L197 482.1L207.1 472.9L208.4 473.3L211.9 470.5L215.3 469.9L216.9 471.9L219.7 471.1L224.7 472.3L226.8 471.7L232.3 471.8L234.9 470.1L238.4 469L237.8 467.8L240.7 468.1L244.9 469.8L249.5 469.4L252.4 468.1L257.2 469.8L258.4 471.2L262.9 470.7L270 477.2L267.1 475.8L264.9 476.3L265.1 477.9L267.6 477.9L270.1 480.9L272.8 480.1L272 478.3L276.3 480.5L277.4 483.3Z","NIC":"M279.5 484.8L277 488.2L276.4 486.4L275.3 487.8L277.1 489.1L278.7 496.3L276 501.3L275 502.4L273.6 506.9L272.4 514.2L273.3 520.8L273 526.8L273.5 530L271.6 529.1L272.4 525.6L269.6 528.3L271.3 532.1L271 536.5L269.6 535.8L268.7 539.1L270.7 539.9L271.6 543L270.1 544.2L268.4 548.5L269 551.3L271 554.7L272.2 555L271.9 556.3L269.6 557.7L264 556.7L261.1 553.2L255.6 551.7L252.6 553.1L241.8 548.4L240.1 550.3L236.8 545.7L229.4 538.5L225.3 531.4L220.1 526.6L215.6 521L212.8 518.5L214.5 516.4L216.1 518.4L217.2 517.5L221 517.6L222.4 516.6L223 513.9L225.9 512.5L225.2 506.1L225.7 505.1L231.3 505.2L233.9 501.5L235.5 500.6L236.3 502.1L239.1 504.2L239.9 502.7L243.7 499.8L245.2 497.9L248.1 495.9L248.5 492.8L250.4 491.5L251.2 489L253.1 488L256.2 490.6L259.1 490.9L262.4 489.1L268.2 488.3L272.6 486.3L275.4 484.6Z","PAN":"M376.7 591.6L375 594.1L376.1 595.1L379.1 601.6L376.6 603.7L376.5 605.6L372.6 608.1L370.4 605.9L370.1 608.4L368.7 609.8L367.4 612.9L363.2 608.6L360 603.6L359.4 601.3L362.1 600L361.8 598.4L364.6 596.4L365.6 597.7L370.2 599.7L366.2 597.1L364.9 594.6L362.8 596.2L360.7 595.3L359.7 596.9L358.1 592.9L356.4 591.7L348.7 587.6L342.8 587.6L338.6 590L336.5 593.2L337.6 593.8L331.3 597.5L327.3 598.4L325.8 599.5L325.8 601.5L332.2 607.5L333.2 609.8L331.6 610.8L328.7 610.9L326.2 613L319.6 613.7L316.4 606.6L315.9 603.9L314.3 604.5L313.8 607.2L312.6 607.7L308.7 606.2L304.9 600L300.9 598.7L297.9 598.9L296.6 597.1L294.5 597.5L289.4 596.6L286.5 597.5L286.4 600.1L285.1 597.2L283.9 596.3L286.4 594.4L286.4 591.7L285.3 590.1L288 587.9L288 587.1L284.7 585.2L284.4 579.2L286.6 577.1L289.2 578.6L290.4 577.6L293.7 580.1L294.3 583.5L296.5 583.5L296 586.3L298.8 587.9L303.7 587.8L301.7 584.9L304.7 586.9L307.6 589.9L310.8 590.7L315.6 590.4L319.3 589.3L324.2 586.4L331.2 584.5L333.8 582.5L335.8 582L340.6 578.5L350 579.7L351.5 580.9L358.6 581.1L365.5 583.4L369.6 585.8L371.7 588.4ZM307.3 611.7L304.6 611.1L303.2 609.9L303.8 607.9L305.1 607.5L305.8 610.4Z","ATG":"M565.1 452.3L565.1 452.2L565.1 452L565 451.9L565.2 451.8L565.1 451.8L564.9 451.6L565 451.5L565.1 451.4L565.3 451.3L565.2 451.1L565.2 451L565.3 450.8L565.4 450.7L565.7 450.7L565.9 451L566 451.3L566.1 451.4L566.1 451.3L566.1 451.2L566.2 451L566.3 451.2L566.4 451.2L566.5 451.2L566.5 451.3L566.5 451.4L566.4 451.4L566.4 451.6L566.5 451.7L566.7 451.7L566.8 451.6L566.9 451.6L566.9 451.7L567 451.9L566.9 451.9L566.8 451.9L566.7 451.9L566.8 452L566.9 452.1L567 452.1L567 452.3L566.9 452.5L566.8 452.6L566.7 452.5L566.5 452.4L566.5 452.5L566.5 452.6L566.6 452.9L566.5 453.1L566.4 453L566.2 452.8L566.1 452.7L566 452.7L565.9 452.9L565.8 452.9L565.6 452.9L565.4 452.9L565.1 452.6L565 452.5ZM561 453.9L561.1 453.9L561.1 454L561 454L561 453.9ZM564.5 445L564.4 445.1L564.4 444.9L564.3 444.4L564.2 444.1L564.1 443.9L564 443.7L564 443.5L564.1 443.5L564.1 443.6L564.2 443.8L564.4 444L564.4 444.2L564.4 444.4L564.4 444.5L564.5 444.7L564.6 444.7L564.6 444.5L564.5 444.1L564.4 443.8L564.3 443.7L564.2 443.6L564.2 443.3L564.3 443.2L564.5 443.5L564.5 443.6L564.4 443.6L564.5 443.7L564.7 443.6L564.8 443.6L565 443.8L565.2 444L565.3 444.2L565.4 444.4L565.5 444.8L565.6 445.1L565.6 445.3L565.5 445.5L565.5 445.6L565.4 445.6L565.2 445.6L565.2 445.4L565 445.2Z","BHS":"M366.1 346.4L367.5 347.8L368.3 351.2L367.7 352.8L364.9 352.5L363.6 348.9L361.4 346.6L365.5 345.9ZM370.5 326.8L368 325.3L370 323.9L370.2 320.1L365.9 316L361.3 314.8L365.6 315.3L369.4 318.4L372 319.7L372.5 322L370.9 323ZM434 390L432.6 392.8L426 393L425.5 390.6L427.4 389.5L431.3 390.3L433.3 388.3ZM364.5 340.8L364.7 343.7L360.7 345.8L358.5 343.5L355.1 341.5L357.7 341.2L356.9 340L358.6 336.8L357.8 334.8L361.1 336.2L361.2 337.1ZM353.2 317L354.8 317.4L360.3 317L360.6 317.9L356.6 318.1L350.9 319.4L349.2 318.6L351.4 317.7L351.8 316.2ZM416.3 375L415.5 374.6L419.4 371.7L418.7 368.5L420.6 371L419.1 373.2ZM378.5 332L382.8 334L385.9 336.4L386 342.3L383.7 340.2L385.1 340.2L385.5 336.6L382.5 334.2ZM406.5 365.4L404.4 363L400.9 361.6L401.5 359.4L399.1 356.1L400.4 356.7L403.1 361.9L406.3 364Z","BRB":"M591.3 502.4L591.3 502.9L591.1 503.3L591 503.5L590.9 503.6L590.7 503.9L590.6 503.9L590.5 503.9L590.5 504L590.4 503.8L590.2 503.7L590 503.6L589.9 503.6L589.7 503.5L589.6 503.2L589.5 502.7L589.3 500.9L589.3 500.7L589.4 500.5L589.5 500.3L589.6 500.2L589.8 500.3L589.9 500.6L590 500.7L590 500.9L590.2 501.4L590.4 501.6L590.5 501.8L590.8 502L590.9 502.1L591.1 502.2L591.2 502.3Z","CUB":"M307 359.9L310.7 360.4L315.1 360.2L316.4 361L324 360.4L328.1 362.4L332.3 362.4L338.1 365L340 367.2L344 369.4L352.7 370.1L360.8 373.7L365.1 376.6L368.5 378.1L370.6 378.3L370.5 377.2L375.9 380.5L372.6 380.8L375.1 382.7L376.6 381.3L383.5 385.7L389.2 386.8L392 388.2L397.1 388.8L399.1 390.5L397.3 393L398.8 394.2L405 394.8L409.7 396L412 397.2L415.4 400.1L419.3 401.1L420.8 402.6L419.5 404.7L414.2 404.7L407.6 406.6L407 405L405.1 406.6L401.4 406.4L398.2 405.2L392.4 404.5L383.2 404.8L379.9 405.4L369.1 405.5L371.3 402.3L376.3 399.3L377.8 397.8L375.6 394.4L372 393.6L364 393L362.2 392.3L356.3 388L355.5 384.6L353.9 381.6L351 380.1L345.6 380.9L334.7 378.3L329.9 376.5L326.2 373.2L326 374L319.1 374.2L317.3 373.6L315.9 371.4L315.3 373.1L313.3 373.6L312.1 372.6L306.6 372.5L302.9 370.1L307.7 368.9L307.9 366.7L305.7 366.2L293.7 366.4L289.6 368.9L284 373L282.5 373.5L276.5 374L274.4 377.2L271.4 377.9L267.5 379.8L267.7 377.7L262.9 379.4L262.5 378.5L267.5 376.4L270.4 375.6L270.4 371.6L275.2 367.5L286.6 363.1L295.1 361.8L299.6 360.2L303.2 359.6ZM295.2 381.3L290.7 383.2L287.6 383L289.1 381.3L287.8 378.6L289.3 376.5L293.2 377Z","DMA":"M572.5 477L571 471.2L572.5 471.8L573.3 475.8Z","GRD":"M572.7 517.5L572.8 517.7L572.8 517.9L572.8 518.6L572.7 518.7L572.7 518.8L572.7 519L572.7 519.1L572.7 519.3L572.7 519.4L572.6 519.4L572.6 519.5L572.6 519.6L572.6 519.7L572.6 519.8L572.2 520.2L572.2 520.1L572.1 520.2L572 520.2L572 520.4L572 520.5L571.9 520.5L571.8 520.4L571.7 520.4L571.6 520.5L571.4 520.6L571.3 520.6L571.1 520.5L571.4 520.2L571.5 520.1L571.5 519.9L571.5 519.7L571.4 519.6L571.4 519.4L571.4 519.1L571.6 518.6L571.6 518.3L572.1 517.3L572.3 517.2L572.5 517.2L572.7 517.4ZM574.2 514.1L574.1 514L573.9 514.1L573.8 514.2L573.6 514.3L573.7 514.3L573.7 514L573.7 513.9L573.6 514L573.6 513.9L573.7 513.8L573.9 513.8L574 513.6L574.1 513.3L574.2 513.1L574.3 513.3L574.3 513.5L574.2 513.8Z","HTI":"M453.2 412L454.7 416.3L454.4 418.3L455.9 420.7L454.2 422.7L455.5 426.5L454.1 428.2L452.4 428.3L456 432.3L456.4 436.9L452.3 433.9L446.5 433.7L441.7 434.6L434.6 432.7L429.7 433.4L428.1 435.6L425 432.8L420.1 430.5L419.1 428.9L420.1 426.3L422.3 425.8L431.3 428.4L442.4 430.3L444.4 428.6L447.6 428.4L447.8 427L443.4 423.5L440.9 420.7L441.7 415.3L436.7 412.5L432 411.5L431.7 409.4L435.3 408.2L438.5 408L441.7 408.6L447.4 411.2ZM441.6 425.1L441.4 426.1L434.9 423L436.3 422Z","JAM":"M377.4 426.9L383 428.2L386.4 430.4L391.9 432.2L394.3 436.1L389.6 436.7L384.3 434.7L383.1 436.7L381 435.8L379.1 438.7L376.5 436.7L370 435.8L366.7 433L364.8 430.6L361.3 430.1L360.6 428.1L362.3 426.6L366.1 426.4L367.7 425.6Z","DOM":"M456.4 436.9L456 432.3L452.4 428.3L454.1 428.2L455.5 426.5L454.2 422.7L455.9 420.7L454.4 418.3L454.7 416.3L453.2 412L455.6 409.6L459.8 410.5L463.1 409.8L467.3 412L469.8 412.2L473.8 414.4L475.8 414L478 418.4L479.1 419.5L484 419.3L484.3 421.1L480.9 420.9L480.9 422.2L489.6 424.4L492.2 425.7L496.8 430.1L495.9 432.9L493.2 435.6L490.3 432.8L486.3 432.2L483.5 432.4L480.5 431.9L477.6 432.8L475.8 434.5L472.3 434.9L470.1 433L465.4 433.8L464.8 436.8L461.8 443.1L458.6 441L457.8 438.3Z","KNA":"M558.3 450.4L558.4 450.4L558.6 450.5L558.8 450.7L558.9 451L558.9 451.1L559 451.4L559 451.5L558.9 451.7L558.7 451.8L558.3 451.8L558.1 451.3L558.1 450.7ZM557.7 449.6L557.8 449.7L557.9 449.9L558 450.1L557.8 450.2L557.7 450.1L557.5 449.6L557.3 449.4L557.1 449.3L557 449.2L556.8 449.2L556.6 449.2L556.3 449.1L555.9 448.7L555.5 448.3L555.6 447.9L555.6 447.8L555.7 447.7L555.8 447.7L555.8 447.6L556.9 448.3L557.1 448.7L557.4 449.2L557.5 449.5Z","LCA":"M578 492.6L577.8 496.5L576.5 495.5L577.4 491.4Z","VCT":"M576 506L575.9 506.2L575.8 506.6L575.6 506.8L575.7 506.8L575.6 506.9L575.6 506.8L575.5 506.7L575.4 506.7L575.3 506.7L575.3 506.6L575.4 506.7L575.6 506.6L575.6 506.5L575.6 506.4L575.5 506.3L575.6 506.2L575.8 505.9L575.9 505.8L576 505.8L576 505.9ZM576.2 504.5L576 504.7L575.8 504.6L575.2 504L575.1 503.7L575.1 503.2L575.2 502.8L575.2 502.7L575.4 502.6L575.5 502.3L575.5 501.9L575.6 501.5L575.7 501.4L575.8 501.4L575.9 501.3L576.2 501.4L576.3 501.5L576.3 501.7L576.5 502.3L576.5 503.1L576.4 503.9ZM574 512L574.2 512.1L574.2 512.2L574.1 512.3L574 512.3L573.9 512.3L573.9 512.2L573.9 512.1L574 512ZM575.1 510.2L575.1 510.4L575.1 510.5L575 510.5L575 510.7L574.9 510.8L574.8 510.7L574.9 510.6L575 510.5L574.9 510.4L574.9 510.3L575 510.2ZM576.1 508.2L576.2 508L576.3 508L576.2 508.3L576.2 508.4Z","TTO":"M578.6 536.9L578.6 544.3L576.9 545.5L570.1 546.9L574.4 542.9L574.2 538.6L572.5 537.8L575.3 536.1L579.4 535Z","CAN":"M78 118.8L80.9 119L74.2 124.2L73.4 122.5L77.1 118.5ZM73.3 141.6L77.4 143.8L75.2 149.6L76.5 151L74.7 155.3L72.9 157L69.5 154.1L72.1 152.3L69.3 152.9L70.1 151.2L69.4 149.5L70.3 148L70 144.8L67.8 144.8L69.6 142.8L69.9 140.8L72.1 140.1ZM97.2 109.1L98.4 107.8L97.5 105.9L97.8 103.5L105.5 92.4L106.7 88.9L109 86.1L105.7 86.7L101.9 89L98.1 90L100.1 88.2L102.7 83L104.8 81.7L101.8 82.1L100.5 81L117.7 69.4L135.3 58.5L153 48.3L171 38.9L172.8 40.2L171.7 42L172.2 43.6L173.9 43.8L177.1 42.3L181.9 42.1L179.4 43.1L182.6 42.7L192.7 40.8L193.3 41.6L185.9 42.7L178.2 44.8L185.2 43.2L186.7 43.4L193.6 42.2L192.7 42.9L199.1 41.1L200.1 41.3L197.8 43.4L198 45.2L201.5 43.4L205 42.5L203 44.2L200.3 45.3L202.2 45.5L206.2 43.9L210.1 44.9L210.3 46L213.6 47.8L217.8 48.9L219.7 48.4L221.2 50.8L218.3 51.3L214.4 52.7L217.8 53.6L221.9 53.8L230.4 52.8L230.6 53.8L233.2 54.4L233.4 56.2L231.2 56.4L232.1 57.9L234.6 57.3L235.7 53.9L237.7 52.7L242.6 52.1L246 50.9L236 51.7L238.7 50.5L246.5 49.4L246.8 51.2L249 52.9L251.6 52.6L254 54.1L260.6 53.7L265 54.2L267.4 53.8L270.1 54.5L271.7 53.6L268.7 53.5L268.3 51.7L272.9 51.2L273.9 52.9L277 52.2L273.7 54.8L275.8 57L276.8 54.1L285.9 50.8L283.5 49.7L285.6 48.9L285.8 47.8L281 46.4L280.8 44.6L283.5 43.8L282.1 42.9L283.8 41.3L291 38.9L294 41.4L293 42.8L294.9 44.8L294.4 45.7L290.7 47L298 47.6L296.5 48.5L297 52.1L300.2 49.4L302.6 48.5L305.4 50.1L305.3 52.1L303.6 52L303.4 53.9L306.1 56.1L309.2 54.9L311.9 52.8L314.1 50.3L316.6 49.2L315 48.6L315.5 46.4L319.3 46.5L325.4 47.2L324.1 47.7L328.8 49L326.6 49.9L328.9 50.7L324.3 51.4L326.2 53.6L328.7 55L327.8 56.5L323.1 58.3L319.6 59.1L315 56.7L318.4 59.4L315.7 59.8L312.3 58.5L307.7 58.5L309.4 60.5L303.6 63.1L300.9 63.1L294.7 60.9L289.8 60.8L294.2 61.6L296.8 63.1L304.5 63.7L303 65.1L298.7 67.7L295.3 68.5L289.6 68.6L288.6 70L281.9 69.8L285.9 71.2L285.1 72.7L281.8 73.5L277.8 73.5L279.2 74.2L275 75.3L275.6 76.2L270.4 77.2L271.2 78L266.7 80L261.6 84L259.7 86.1L257.4 91L258.9 91.7L264.1 91.3L265.1 97.2L262.6 99.8L272 98.1L274.8 98.1L278.7 99.1L283.1 99.6L287.3 101.3L289.7 103.2L300 105.2L302.4 106.6L310.1 106.5L317.9 107.2L319.9 108.8L318.5 111.1L320 113.7L318.9 118.1L323.1 121.1L323.2 121.8L329 124.3L330.2 126.7L335.3 127.7L335.5 126.5L337.8 125L340.8 127.3L341.9 125.7L340.2 124.4L343.3 121.7L341.7 119.8L339 114.2L340 113.6L335.4 109.3L340 108.4L346 106.7L349.2 105.2L352.8 102.6L353.2 99.8L352.6 97.6L348.8 93.7L341.3 90.7L341.7 89.7L345 87.6L345 86.3L347 84.7L344.3 82.1L345.2 81.3L342.3 81.4L345.3 78.2L343.1 77.4L342.3 74.9L345.5 74L352.8 75.1L358.3 75.6L362.7 74.6L370 77.3L374.8 80.2L380.4 80.7L381.6 81.5L384.3 81L384.7 85.6L387.9 88.4L388.1 90.5L394 91L395.8 92.8L399.6 93.7L403.7 92.3L407.3 89.9L406.7 87.6L408.4 84.4L411.2 85.7L416.8 89.1L417.6 90.1L422.1 92.3L420.2 93.3L423.9 93.2L423.3 95L425.6 94.8L429.4 96.3L429.9 97.5L427.9 98.2L435.1 100.6L436 102.2L432.4 102L436.8 103.8L437.9 105.6L441.2 106L444.4 107L446.3 108.6L445.5 110.6L449.2 109.6L453.8 110.6L456.1 112.3L460.2 112.3L464.3 114.1L461.2 115.1L459.8 116.6L454.2 117.4L453.4 120.3L457.6 118.5L460 116.9L462.6 116.5L461.5 115.7L465.9 116.3L468.8 118.4L467.5 119.3L469.1 120.1L470.6 118.8L475.1 119.8L478.3 122L480.5 125.3L478.3 125.6L481.7 126.2L483 127.6L482.5 129.3L479.2 131.7L474.9 131.5L471.1 132L469.3 134.8L465.8 137.5L458.7 137.3L456.3 137.7L454.7 136.9L449.5 136.1L436 135.5L433.3 135.1L425.7 135.2L423.3 136.3L422.1 139.9L417.7 140.2L412.7 142.4L408.9 145.8L402.7 144.6L408.4 146.4L408 147.9L403.6 151.8L400.1 153.7L395.7 154.2L390.3 156.4L388.1 156.8L385 159.6L380.9 160.9L381.6 161.9L376.2 163.9L372.6 164.4L362.8 169.6L360.2 172.3L344.2 172.1L340.4 173.1L342.7 176.8L341.7 177.6L331.2 180.5L322.2 181.6L311.7 185.4L309.5 185.4L305.7 183.4L306.5 181.2L311.3 178.9L312.7 175.9L315.3 172.6L312.9 161.2L304.9 158.4L304.9 156.6L302.1 156.9L300.8 154.1L297.9 154.7L295.9 152.1L272 144.6L263.7 146.7L259.9 146.8L259.4 146.2L254.7 146.5L254.2 146L249.1 147.1L240.3 144.4L235.2 145.2L229.6 144.3L229.7 141L227.9 140.7L226.8 143L208.6 144.2L184.8 146L136.9 149.6L119.7 150.8L103.8 151.7L89 152.3L79.9 152.5L78.7 152.6L80.4 149.4L79.3 148.6L81.3 146L79.3 147.2L78.2 145.7L80.2 142.5L75.3 142.2L78.1 141.4L76.2 141.1L74.6 138.2L77.9 134.3L81.4 131L77.2 134.1L78.7 131.8L84.2 127.2L82.8 127.6L84.5 125L83.9 124.2L85.6 122.5L86.4 123.1L88.6 120.9L81.7 124.8L82.3 121.8L85.8 119.4L86.5 117.6L95.8 111.7L93.9 112.2ZM265.4 19.3L262.7 20L260.1 21.5L256.8 22.4L258.5 20.7L253 21.8L249.5 23.3L245.8 22.5L250.1 21.1L259.3 18.9ZM272 24.4L271.5 25.3L275.8 24.6L276.4 25.7L273.3 27.5L269.5 28.2L266.5 27.5L255.7 29.2L253.7 29L254.1 27.8L260.4 27.3L262.7 26.7L252.1 26.9L250.2 25.6L257.2 24.6L253.1 24.6L260.3 22.2L262.8 22.4L264.3 23.4L264.2 25.7L268 26.1L269.9 23L274.7 22.3ZM241.9 35.1L247.9 34L250 35.1L246.8 36.3L252.3 35.5L254.3 34.4L255.3 36L253.1 38.9L256 38.4L256.1 37.5L259 34.1L260.6 33.3L264.5 34.7L261.9 40.3L260 41.5L260.4 42.7L262.6 43.2L265 45.1L266.5 45.2L265.5 46.7L262 46.2L259.7 47.2L258 46.7L257 48.4L261.2 47.8L260.2 49.2L256.2 49.9L249.7 49.4L247.2 47.4L243 49L237.5 49.8L229.5 50.5L224 50.5L226.1 47.8L219.8 46.5L222 43.9L229.6 43.4L234.2 44L237.3 43.8L233.7 42.1L227.6 42.2L223.9 41.8L223.8 40.7L226.4 39.8L232.2 39.3L233.8 38.7L227.9 39L229.4 38L227 37.7L233 34.7L239.8 33.2L245.7 32.4L244.2 34.3ZM239.4 29L244.5 29L245.2 31.4L244.4 32.1L232.6 34.1L227.2 35.5L222.1 38L219.2 38L214.4 39.1L215.9 36.7L215.4 34.6L219.8 33.2L223.3 31.5L229.7 29.4L231.8 27.2L239 27.3ZM345.2 5.6L350.5 5.7L355.6 6.6L356 7.8L351.4 9.3L353.6 10.1L350.4 12L347.6 14.7L344.2 14.8L344.8 15.5L338.7 15.6L343.1 16.9L340.1 17.1L343.6 17.9L340.1 18.5L342.5 19L341.4 20L337.3 20.2L335.7 22.1L331.1 22.3L337 23.1L337.1 24.4L331.8 25.6L330.8 24.6L321.9 25.2L319.3 24.3L318.6 24.9L312.5 24.5L313.1 23.4L315.9 22.6L319.1 22.5L317.3 20.8L319.6 20.3L322.7 21.3L323.9 19.1L318.9 19.4L321 17.7L324.4 17.3L327.4 17.8L324.8 15.3L322.8 14.6L323.5 13.2L327.5 13.5L331.7 15.1L328.7 13.4L338 11.7L335.8 10.9L331.9 12.3L327.2 12.6L320.2 11.7L319.2 10.7L321.9 9.6L317.9 9.5L319.7 8.7L327.4 7.3L334.1 9L330.4 7.4L333.2 6L341.4 5.5ZM300.7 28.9L299.9 30L297 30.1L293.5 28.9L297 27.2L299.9 27.1ZM282.2 32L283.6 32.8L288 32.4L287.3 34L283.2 35.3L285.7 35.4L287.3 36.4L284.8 39.3L281.5 40L279.4 39.5L279.1 40.6L276.1 40.8L274.7 38L272.3 37.4L271.4 35.7L274.4 34.9L274.8 36L278.7 35.3L276.9 33.6L279.5 32.4ZM313.2 63.4L314.6 62.6L324.7 65.7L326.2 67.4L325.1 68.2L329.8 67.9L332.1 69.2L328.7 70.4L322.9 69.4L322.7 68.6L318.3 67.9L317.1 69L312.7 71.1L308.8 71.8L308 69.5L303.3 70.1L301.9 69.7L306.5 67.8L306.5 66.1L309.4 61.7L311.2 60.9ZM295.1 24.1L292.9 27.4L291.3 28.4L285.1 28.6L285.1 27.4L288.6 26.5L281.7 26.7L286.5 23.9L288.6 25.6L288.5 23.9L293.7 23.4ZM294 15.1L293.8 16.4L295.9 15.9L297.8 17.6L296.4 19.8L293.8 19.6L294 18.6L290.5 17.4L290.9 14.9ZM316.5 10.7L317.3 12.3L321.5 13L321.1 15.3L323.9 15.3L324.1 16.4L317.3 18.2L316.6 19.3L310.8 19.1L308.4 16.7L314 15.8L307.5 15.8L307 13.3L309.4 11.7L312.3 12.2L311.4 10.9L316 10.3ZM303.3 23L305.4 23.9L309.4 23.9L312.4 25.4L308.2 25.4L312.2 26.8L312.4 27.7L316.4 27.3L319.1 27.6L324.3 26.7L328.4 26.7L332.6 27.3L334.9 29.6L332.7 30.6L328.8 31L312.2 30.8L312.8 29.9L308.7 30.6L304 29.7L304 27.9L305.4 27L304.6 24.7L299.7 24.9L297.6 23.4L301 22.4ZM299.7 31.7L306.3 32.8L299.5 36.4L293.8 36.3L294.8 37.4L292.6 38.8L289.3 38.7L290.2 36.2L292.4 33.1L294.7 33.3L294.7 32.1ZM276.1 47L278.9 48.1L279.9 50L276.2 51.3L272.8 51.1L270.9 49.9L267.5 49.6L268.1 48.9L272 48.1L273.8 46.6ZM475.1 164L476.7 164.1L476.3 165.6L478.5 165.3L478.2 162.6L482.6 163.2L483.6 164.5L481 166.3L475.3 166.3L472.5 163.8L473.6 158.5L475.8 157.4L477.2 159L477.8 162.7ZM434.8 165.8L431.9 164.9L431.4 162.8L428.5 162L424.8 153.3L420.5 151.4L417.2 152.1L413.6 150.4L409.7 154.7L408.8 157.5L409.2 159.6L406.8 161.7L405.9 163.5L402.5 163.1L401.5 164.9L376.2 163.9L384.8 161.5L387.1 158L395.7 154.5L400.2 154L405.2 152.6L413.6 145.6L418 143.8L422.1 142.7L430.5 141.1L435.5 141.2L439.4 141.8L444 143.7L442.6 144L444.8 145L445 146.6L440.1 148.7L435 147.4L431.9 147.9L436.3 149.1L438.2 150.5L442.3 149.8L444.7 150.7L444.4 152.8L442.4 154.3L445.9 154.8L445.9 155.9L450.4 160.2L455.1 161L454.5 161.8L460.8 164L464.9 164.4L466.9 165.3L469.6 164L470.7 165L473.4 165.4L478 168.3L469.3 170.5L464.4 171.4L462.1 170.9L461.6 172.2L459.4 171L455.5 175.7L452.6 176.8L452.9 177.6L449.9 177.3L448 175.6L446.2 175.4L444.7 173.1L444.7 171.6L448 169.5L446.9 169.3L451.3 167.3L454.9 166.3L455.2 167.5L459.7 166.2L450.5 165.6L453.3 162.9L443.8 166.1L442.1 165.7L440.1 166.6L437 166.6ZM487.3 131.8L485 132.8L487.7 135.3L486.6 140.1L487.7 142.8L489 140.1L490.1 141L493.5 141L491.8 142.5L492.6 144.1L497.5 144.3L498.5 146L501.5 144.3L502.4 145.5L504.7 145.1L508.2 147.1L506.5 149.1L509.6 150L508.7 151.5L513.3 150.4L514.1 152L512.3 153L512.7 155.6L514.8 156.6L515.1 154.6L516.9 154L517.3 156.9L518.5 158.2L519 156.3L520.7 157.8L522.4 163.4L519.2 163.1L517.3 160.1L515.9 162L515 161.5L514.5 158.3L512.2 155.8L510.5 155L510.5 158L508.8 157.8L508.1 160.7L505.4 160.8L504.3 159.4L506 159L507.9 156.6L504.5 155.8L504.8 156.8L502.2 156.4L500.9 154.5L496.5 155.7L486.5 154.2L482 154.5L479.3 152.5L479.4 151.7L483.1 148.8L478 148.4L480.5 148.2L480.4 145.3L482.4 144.6L480.4 143.5L480.9 142.7L480.5 136L481.2 132.8L484 131.4ZM312.9 42.4L317.7 41.9L319.3 40.4L316 39.1L317.7 38.3L320.6 38.9L318 37.6L317.5 36.5L319.7 34.6L323.1 34.4L326.3 33.4L329.6 33.7L332.6 36.6L329.8 38L331 39.3L333.3 37.8L338.3 37.9L338.1 37.1L342.2 36.7L347.2 37.6L350.1 38.9L350.2 40.1L354.6 40.1L359.2 40.8L360.3 41.6L358.2 42.4L362.6 42.8L361.2 44.1L364.8 42.9L370.4 44.2L365.7 45.6L369.2 45.1L370.2 46.1L371.5 44.7L375.6 46.8L371.7 47.4L377.9 48.2L378.2 48.9L372 48.7L375.3 49.3L375.3 51.1L382.2 52.1L382.4 53.5L387 52.9L393.1 55.9L396 56L394.8 57.6L400.5 56.8L404 58.3L403 59.6L400.2 59.2L403.4 60.7L401.1 60.7L402.1 62.2L399.5 62.3L400.5 65L396.2 64.2L391.2 61.7L392 60.4L389 60.7L384.1 58.6L382.1 58.5L383.8 60.6L379.8 60.9L385.3 62.9L388.2 64.7L391.3 65.1L395.9 67L396.6 68.6L398.6 68.6L401.3 71.8L397.2 69.7L399 71.8L401.6 73.2L399.5 73.1L400.5 74.4L394.5 72.3L389.9 71.5L385.9 69.7L387.3 71L383.4 69.7L381.6 69.7L386 72L388.2 72.3L397.7 76.1L397.3 77.6L391.3 76.3L383.4 75.1L380.7 73.6L377.6 73.5L372.6 72.3L368.9 70.7L371 70.4L367.4 69.6L361.2 66.7L354.7 65.2L356.1 66.1L347.5 67.3L342.8 66.8L341.1 65.8L341.3 64.6L344.3 63.6L344.3 62.6L350.6 63.5L351 63.2L359.6 62.5L355.4 60L360.2 57.8L362.5 55.8L357.2 51.7L356.1 52L352.1 50.5L351.1 49.2L346 50.6L345.3 49.4L347.7 48.3L345 47L341.4 46.5L340.4 45.1L336.4 43.8L335.3 44.4L337 46L334.7 46.3L328.3 45.5L326.3 46.5L312.8 45.4L312.1 44.5L307.8 45L305.2 44.1L304.2 42.2L311.2 42.4L303.7 40.7L303.9 39.1L307.9 35.4L312.9 33.3L315.6 33L320.2 33.4L314.9 36.1L315.4 39.8L318 41.2ZM459.4 143.7L456.8 143.6L451 142.4L447.1 141.1L444.2 139.4L440.1 138.2L441.7 137.7L447.5 138.7L452.3 140.2L458.6 142.5ZM454.8 159.1L455.4 158.5L459.7 159.7L466 159.8L467.2 160.3L464.5 161.7L465.3 162.9L462.8 162.6L460.7 160.8L459.6 161.4L456.8 160.7L455.4 159.6L452.9 159.2L450.3 157.7L451.7 155.2L451.9 157ZM324.3 72.5L323.7 73.7L319.3 75.5L316.1 75.8L315.4 74.5L318.1 72.7ZM348.8 51.9L350.8 52.2L351.5 54.8L349.2 55.7L344.6 55.8L343.3 54.1L345.1 52.2ZM334.6 33.6L340.9 34.1L343.6 35.5L343.5 36.3L339.4 36.1L334.8 36.6L331.1 34.5L331.4 33.3Z","USA":"M71.8 59.4L68.2 62.2L66.9 62.2L69.9 58.7ZM62.5 85.8L61.5 87.7L57.5 88.6L54.2 90.2L56.6 86.7L58.5 85.7ZM97.2 109.1L91 114.1L88.3 115.5L89.4 113.1L91.2 112.2L94.6 108.2L89.7 109.5L93.7 107.1L96.7 101.8L96 100.9L99.3 98L101.3 94.9L101.2 93.9L104.8 89.2L99.7 94.2L98.3 93.4L100.3 91.1L100.1 89.5L98.2 93L95.5 93.9L95.6 91.7L97.4 88.6L97.5 85.5L101.5 83.2L97.9 84.4L95.3 81L92.5 80.7L93.5 78.6L92.9 77.3L94.8 74.7L96.7 73.6L91.2 73.9L89.6 75.9L85.2 78.1L84.6 76.8L81.8 78.3L78.8 78.6L75.9 80L74.4 79.7L77.3 78.2L78.8 76.5L86.9 72.1L90.2 71.4L91.1 72.2L93 70.5L92.1 69.9L87.6 71L71.1 77.7L70 79.9L63.4 82.8L61.4 82.9L54.6 85L52 86.6L45 88.2L42.1 89.8L40.2 89.5L37.3 90.2L35.4 89.8L30 90.5L37.4 87.3L40.4 86.8L40.8 87.7L43.3 86.3L48.6 84.9L55 82.6L61.9 78.3L65.8 76.4L63.1 76.7L64.5 74.6L60.9 76.9L63.8 73.6L64.4 72.2L60.7 73L65 69.3L67.6 68L72.7 64.1L70.3 65.3L68.1 64.7L73.3 59.6L76.4 58.6L74.4 61.2L75.9 60.8L76.8 57.9L82 53.7L96 48.9L94.5 50.6L99.1 49.6L100 50.6L102.3 49.8L107.8 46.2L111.2 44.8L105.8 45.6L107.1 43.8L105.6 43.2L106.2 41.4L110.8 38.4L112.2 38.5L114.8 35.3L121.7 35L124.1 35.8L119.6 37.9L120.3 39.7L128.1 36.3L129 33.7L132.4 31.8L138 26.8L142.7 25.5L143.7 26.9L148 26.3L155.1 24.5L156.8 24.8L162.6 24.1L163.1 25.1L168.9 24.2L165.4 27.7L167.3 27.8L164.8 30.8L167.4 31.6L166.8 33.5L168.1 35.5L171.5 36.1L171 38.9L153 48.3L135.3 58.5L117.7 69.4L100.5 81L101.8 82.1L104.8 81.7L102.7 83L100.1 88.2L98.1 90L101.9 89L105.7 86.7L109 86.1L106.7 88.9L105.5 92.4L97.8 103.5L97.5 105.9L98.4 107.8ZM91.8 111.2L87.4 112.9L92.2 109.1L94 108.4ZM95.1 101.9L95.4 102.7L91.9 105L90.9 104.9L93.5 101.7ZM93.3 99.4L89.9 103.1L86.5 105.9L90.5 101.2L91 99.3L93.6 98.3ZM99.6 95.1L100.6 95.3L95.9 99.9L92.5 101L95.4 98.9ZM97.6 94.2L96.1 95.7L98 95.6L94.3 98.7L94.1 97.5L92 98.8L93.6 95.4L96 94.2ZM90.1 105.6L91 105.8L87 112.6L83.3 115.5L83.7 113.3L86.6 110.1L86.1 108.7ZM376.2 163.9L401.5 164.9L402.5 163.1L405.9 163.5L406.8 161.7L409.2 159.6L408.8 157.5L409.7 154.7L413.6 150.4L417.2 152.1L420.5 151.4L424.8 153.3L428.5 162L431.4 162.8L431.9 164.9L434.8 165.8L435.7 169L431 169.3L429.8 170.5L426.5 169.5L426.5 171.1L422.7 169.7L422.7 171.9L417.6 173.7L416.1 173.1L412.8 176.2L411.4 179.6L413.6 181.1L410.6 182.9L413.3 183.8L416.1 186.9L418.1 187.5L420.4 187L421.2 188.1L415.5 188.7L414.7 187.4L411.2 188.8L408.7 186.5L408.4 189.4L402.2 189.7L396.4 189.4L391.1 191L386 193.8L386 194.9L388.8 195.9L387.7 200.2L385.8 202.7L384.3 203.3L382.9 205.4L375.5 201.5L376.1 199.3L374.7 200.4L377.2 204.5L381.2 209.1L378.7 212.4L376.9 215.7L375 217.2L374.1 219.3L373.3 218.4L374 215.7L375.9 213.1L374 212.9L373.3 209.9L370.1 209.8L369.4 208L371.9 208L369.1 206.7L370.1 206.1L369.1 203.5L372.2 201.2L367.3 203.2L367.2 208.4L368.4 209.7L368 211.2L362.1 209.6L363.6 210.9L367.1 211.8L370.1 213.4L369.5 215.1L370.6 217.6L367.2 217.8L370.7 220L369.6 220.5L366.4 218.6L367.2 220L369.7 221.3L373.7 221.2L374.2 224.8L375.6 227.2L372.8 226.3L372.9 227.4L367.2 228.8L373.9 228.9L374.1 231.2L375 229.5L377.1 229.5L377.3 231.6L373.5 234L370.2 233.5L369.6 232.5L365.1 232.8L370.1 234.5L369 236.2L366.3 237L370.9 236.9L370.5 238.7L368.3 239.3L364 239.1L357.7 242.6L356 245.6L348.9 246.1L345.3 247.9L342.9 250.1L342 252.1L333.1 257.2L329.3 258.3L326.2 258.2L328 259L322.8 263.5L320.6 264.1L319.7 267.4L318.3 269.9L316.5 270.6L315.4 273.7L316.8 279.6L318.2 284.4L322.2 291.9L326.8 297.7L325.7 301L325.8 297.3L324.6 299.2L324.8 296.8L322.9 294.9L324 298.9L330.5 311.5L331.7 312.8L332.7 315.9L332.8 318.6L331.3 326.5L329.3 329.5L328.4 332.9L326.8 334.1L323.3 335L318.2 335.3L318.2 332.6L315.3 328.3L315 327.2L310.4 325.5L309.3 323.7L308.7 320.4L307.5 319.8L309.4 317.5L306.5 319.1L306.4 315.3L303.5 315.6L301.7 313.6L299.6 309.9L299.6 308.5L302.8 305.1L300.6 303.8L299.4 306.4L297.2 305.1L300.1 298.2L300.5 294L299.2 292.3L293.2 288.4L288.9 283.8L285 282.2L281.8 282.7L280.7 284.4L278.7 284.5L275.6 285.9L269.4 287.2L269.3 285.3L265.1 282.6L257.5 280.7L260 280.3L257.8 279.8L255 280.9L249 281.9L251.6 280.8L251.7 279.4L249.7 279.9L248.1 282L244.1 283L242.3 282.9L240.7 279L238.6 282.4L232.5 283L230.3 282.6L225.7 283.7L222.3 285.7L216.1 284.2L213.5 286.8L215.7 287.7L220.7 285.8L219.5 287.6L221.7 288.3L224 286.8L224 289.1L219.5 291.5L221.2 293.3L226.2 295.1L224.2 297.2L222.1 296.9L217.4 293.3L214.6 292.8L215.4 293.8L214.3 296.4L212.8 297.3L211.6 295.5L209.3 296L207.1 297.6L201.9 296.5L203.4 296L202.8 294.7L200.3 293.9L199.2 292.1L197.2 291.4L192.6 294.7L188.6 294.7L184.1 293.3L178.9 293.9L176.6 293.7L176.7 295L174.6 295.4L167.5 298.7L170.1 297.1L167.7 297.4L168.7 295.2L165.9 296L166.1 299.3L163 301.7L161.1 304.1L154.5 308.1L147.4 308.2L148.6 310.6L144.3 313.6L140.8 314.8L141.8 315.2L139.8 317.7L137.3 318.4L138 320.1L135.5 324L133 322.9L133.1 324.7L134.8 325.1L133.2 328.2L132.7 334.5L133.6 339.2L131.4 340.5L127.9 338.9L125.5 338.9L117.8 335.4L117.8 331.9L116.9 329L118.1 323.4L116.7 321.6L114.3 315.6L114.6 313.8L114 308L110.7 301.6L106 301.6L104.2 301L99.7 303.7L97.2 307.8L94 310.8L92.3 310.2L88.4 307.4L86.6 304.7L87.1 300.1L86.9 295.2L85.5 293.8L81.1 285.1L69.4 286.1L67.5 290.5L49.7 291.9L41 286.9L32.9 281.9L34.4 280L20.9 282.2L22.6 275.2L21.4 271.4L19.9 271.3L20.6 268.8L17.9 268.1L17.1 265.4L13.2 264.9L13 264L15.3 259.6L15.7 257.1L15.7 248.8L18.6 243.6L17.6 241.4L19.9 236.7L20.4 239.1L21.4 235.1L24.8 234.4L21.7 233.9L20.2 236.2L19.5 234.3L20.7 231.1L20.6 227.3L24.7 219.6L25 216.5L26 214.6L32 207.6L34.8 201.9L37.8 196.6L44.3 190L50.7 182L59.2 171.9L59.1 171.2L63.3 165.9L65.9 161.6L66.4 159.9L68.8 156.7L70.4 158.1L75 158.2L70.9 164L72.3 163.5L76.4 159.1L77.3 156L79.5 154L79.9 152.5L89 152.3L103.8 151.7L119.7 150.8L136.9 149.6L184.8 146L208.6 144.2L226.8 143L227.9 140.7L229.7 141L229.6 144.3L235.2 145.2L240.3 144.4L249.1 147.1L254.2 146L254.7 146.5L259.4 146.2L259.9 146.8L263.7 146.7L272 144.6L295.9 152.1L297.9 154.7L300.8 154.1L302.1 156.9L304.9 156.6L304.9 158.4L312.9 161.2L315.3 172.6L312.7 175.9L311.3 178.9L306.5 181.2L305.7 183.4L309.5 185.4L311.7 185.4L322.2 181.6L331.2 180.5L341.7 177.6L342.7 176.8L340.4 173.1L344.2 172.1L360.2 172.3L362.8 169.6L372.6 164.4ZM400.6 191.8L405.7 191.5L402.3 192.5L395.1 193.8L388.9 194.2L387.7 193.6L391.3 191.8Z","MEX":"M20.9 282.2L34.4 280L32.9 281.9L41 286.9L49.7 291.9L67.5 290.5L69.4 286.1L81.1 285.1L85.5 293.8L86.9 295.2L87.1 300.1L86.6 304.7L88.4 307.4L92.3 310.2L94 310.8L97.2 307.8L99.7 303.7L104.2 301L106 301.6L110.7 301.6L114 308L114.6 313.8L114.3 315.6L116.7 321.6L118.1 323.4L116.9 329L117.8 331.9L117.8 335.4L125.5 338.9L127.9 338.9L131.4 340.5L133.6 339.2L131.7 343.7L127.3 350.6L123.9 358.1L119.7 371.3L118.8 375.8L116.9 379.8L116.3 386.2L117.1 389.9L119 392.8L117.3 396.6L118.3 392.8L117 390.5L116.2 387.2L116.1 392.5L116.8 395L118.3 405L121.2 410.4L122.8 414.5L123.2 421.5L125.6 425.3L126.5 429.3L132.7 430L134.1 431.7L136.2 432.4L138.1 437.1L141.8 436.8L149 433.3L153.5 433.3L156.2 432.6L158.4 430.5L161.4 429.5L166.7 428.7L166.7 430.9L168.1 432.2L171.1 432.3L174.4 429.7L173.1 426L179.2 422L182.1 419L183.4 413.6L186 410.9L187.7 401.9L190.3 395.5L192.6 393.8L197.2 391.4L209 388.7L214.4 386.2L218.8 385.2L229.7 386.7L230.9 385.7L228.4 385.1L231.6 384.2L235.2 386.7L235.4 390.4L233.6 394.2L230.5 397.9L228.2 399.8L225 403.9L224.1 405.8L224.2 408.7L220.3 412.7L220.7 413.9L223.7 413.3L222.6 415.4L220.2 416.9L220 418.3L222.1 417.7L219.2 425.1L217.9 427.3L217.2 430.5L215.6 433.2L213.5 429.5L214.4 424.8L212 426.6L210.3 430.4L207.3 430.9L206.3 433.3L202.9 438.3L201.7 439.1L198.8 438.4L198.2 440.8L176.2 441.4L175.2 449.8L170.4 449.8L174.8 455.5L177.7 457.9L178.3 460.8L180.7 462.6L180 467.5L165 467.4L159 478.5L158.7 479.7L160 482.2L158.5 486L158.7 487.9L157.7 490L151.9 480.9L148.4 476.3L142.9 469.7L141.2 467.2L136.7 463.8L136.1 464.6L140.2 467.7L135.6 465.2L133.7 464.9L134.6 463.3L132.5 463.7L131.5 461.8L130.1 463.8L132.4 464.5L128.8 465.2L125.3 467.9L122.1 469L117.5 471.5L114.6 472L111.9 470.8L108.5 468.1L103.3 467.1L100.2 463.7L96.9 462.2L95 459L87.2 456.2L84.7 453.4L78.2 449.5L72.9 443.4L71.4 439.9L68.5 439.3L64.9 437.8L59.7 434.3L57.2 428L54 424.6L50.6 421.8L48.2 413.7L47.9 408.8L51.3 406.5L51.3 404.4L50.1 404.2L52.9 400.1L54.1 395.7L52.8 394.2L52.3 389.9L53.3 386L53.1 382.5L50.5 376L50.1 373.2L48.3 366.9L45.1 361.9L46.4 363.1L46.9 361.7L44.3 360.4L43.8 356.4L45.2 355.8L41.8 351.7L40.1 351.1L41.9 348.3L39.4 349.9L38.7 348.5L39.5 345.3L41.9 342.3L42.2 339.9L41.5 338.1L39.8 338.2L39.9 334.3L38.1 333.5L37.5 331.9L37.8 328.5L39.2 326.3L35.9 325.4L35.4 321.2L34.5 320.4L33.7 315L34.3 312.5L34.2 305.5L35 302.5L35.3 297.8L37.3 294L34.7 292.6L34.1 290L32.4 291.2L29.8 287.7L29.5 290L26.9 294.7L25.6 300.9L24.4 303.5L24.3 307.4L25.9 311.9L25.6 316.2L26.8 317.4L26.3 320.3L27.3 321.1L25.8 327.2L27 330.2L26.6 333.6L27.3 334.7L26.7 338.8L27.9 336.7L28.6 338.5L28 344.6L27 348.1L27.7 350.9L27.3 355L27.4 358.8L26.1 363.6L27.1 366.2L28.5 363.6L29.5 365.4L31.2 373L30.1 376L26.2 379.6L25.5 378.3L25.9 374.5L25.6 371.6L24.3 370.2L23 366.1L21.4 363.7L19.2 358.2L19.5 356.1L21.4 351.3L22.2 346.9L22 343.7L20.7 342.7L19.6 339.9L20.1 336.2L18.9 337.8L16.8 338.5L16.3 336L13.8 333.5L14.1 331.3L12.9 327.2L15.2 327.8L17.1 326.8L20.6 321.3L19.1 311.9L16.9 308.3L17 306.4L18.4 303L17.9 302L19.1 298.3L18.6 296.7L19.3 294.5L19.2 291.1L20.6 288.4L20 287.1Z"},"fundo":{"GRL":"M379 0.1L385.1 0.1L391.7 0.6L392.6 1.8L389.2 3.3L390.5 3.8L393.8 2.8L396.7 3.3L396 1.8L399 2.6L403.6 4.9L400.8 2.6L403.8 2.3L401.4 0.9L407 0.6L410.9 2.9L411 4L414 5L411.7 5.5L414.7 6.9L420.6 8.1L423.8 10.4L429 12.7L433.8 13.4L436.9 13.2L440.2 14.6L436.9 15.1L438.3 16.3L441.2 17.1L443 16.8L451.6 19.6L449.7 19.7L454.1 21.6L452.9 20.6L459.1 22.5L458.2 23.8L455.3 23.6L458.2 24.5L461.2 24.4L463.8 25.6L463.3 27L456.8 26L457.7 29L459.9 27.1L466.2 28.1L471.9 31L466.4 30.3L461.6 28.6L460.8 30.4L462.6 29.3L466 30.8L475.3 32.3L485.2 36.6L481.3 37.3L476 35.3L471.1 34.4L473.5 35.7L473.5 36.9L470.3 37.2L473 38.4L472.8 39.4L477.9 38.9L477.9 40.3L479.9 38.7L485.7 38.8L487 38.4L488.2 39.9L488.5 42.9L490.4 45.5L485.8 49.2L484 49.4L479.9 48.3L483.5 50.4L483.4 51.9L487.1 55.9L487 60.2L483.4 61L481.5 58.2L480.7 58.6L482.2 61.5L478.4 62.1L481.2 62.8L481 64.2L478.3 64.1L484.6 66.7L484.3 67.9L487.9 70.2L489.1 75L494 79.9L497.8 84.3L497.6 85.9L500.4 87.8L498 88.9L491.3 87.1L490 85.9L486.6 85L484.4 82.3L482.5 84L477.2 83.8L472.4 81.7L465.3 77.2L461.3 76.1L459.4 74.5L451.5 70.9L448.1 68.4L448.1 66.9L451.3 66.3L448.8 65.9L447.3 66.6L447.3 68.4L440.2 63.1L436.6 62.5L431.6 59.2L431.8 57.5L427.7 56.3L426.8 55.2L428.9 53.9L434.1 54.2L434 53.5L429.6 53.5L426.4 54.7L425.4 52.1L430.9 52.6L430.9 51.5L427.8 52L424.3 51.8L424 50.5L428.1 50.7L428.8 49.9L425.8 46.2L425.7 45L420 45L413.5 43.8L411.4 42.4L416.8 42.7L420.3 43.6L417.6 41.1L413 41L412.3 39.8L410.2 39.6L407.7 40.5L404.5 39.9L403.1 37.9L401 36.7L401.5 35.2L398.2 34.5L394.5 31.9L391.5 30.9L391.4 29.8L383 27.3L382.1 26.3L374.5 25L369.6 24.6L365.8 25.4L360 25.7L356.5 24.7L358.7 23.8L353.8 23.5L352.3 22.4L356.7 21.8L361.2 21.9L359.8 20.7L354.9 21.5L348.9 20.1L347.5 18.5L357.9 16.3L357.8 13.3L353.7 13.4L353.4 12.7L357.3 10.2L359.6 10.3L358.2 8.3L363.6 6.4L365.9 6.3L369.9 7.3L371.3 7L367.2 5.8L369.7 5.7L376.4 6.7L374.7 5.2L371.5 4.4L370.9 2.7L372.7 2.2L376.5 2.8L373.8 1.5ZM419.1 45.5L421.7 45.9L422.9 47.1L419.6 48.1L417.7 47.1L413.8 46.5L412.9 44.2L416.1 44.5Z","GUF":"M626.3 625.1L628.1 623.1L630.1 618.6L630.4 615.1L632.5 609.5L630.3 605.1L629.9 600.5L630.4 594.4L632.9 589.8L634.4 585.7L635.5 584.2L638.2 585.9L642.2 586.2L647.7 592.4L648.4 595.2L649.5 593.4L650 598.8L647.3 603.5L640.8 619.9L638.6 622.6L636.6 623L636 621.8L634.6 623.2L632.8 622.7L629.7 626.1Z","PRI":"M521.1 433.2L523.8 433.3L526.5 434.2L526.8 436.1L523.7 439.8L519.1 440.1L515.2 439.5L513.9 440.1L510.6 439.3L510.4 436.1L509.2 434L510.1 432.1L520.5 432.8Z","FLK":"M453.7 981.5L458.1 981.3L457.9 982.3L449.8 984.2ZM445.5 983.1L451 982.3L446.1 984.5L441.4 985.7L440.3 985.4L444.9 984.1Z","GLP":"M569.3 462.5L569.5 465.2L568.5 467.1L567.6 465.2L567.2 461.7ZM569.4 462.5L569.8 459.4L572.6 462.6L569.8 463.4Z","MTQ":"M578.2 486.5L575.9 486.6L576.2 484.6L574.9 484L574.6 481.2L576.1 482Z","CUW":"M498.5 527.6L499 528.1L499 528.2L498.9 528.3L498.7 528.4L498.4 528.5L498.1 528.5L497.8 528.3L497.2 527.8L496.6 527.7L496.2 527.4L495.9 527.1L495.7 526.8L495.6 526.5L495.4 526.4L495.2 526.4L495 526.3L494.9 526.1L494.5 525.4L494.3 525.3L494.2 525.2L494 525.1L494 524.9L494 524.3L494 524L493.9 523.8L494 523.6L494.1 523.6L494.1 523.7L494.7 523.9L494.9 524L495.1 524.2L495.2 524.5L495.4 525.2L495.5 525.5L495.9 526L496.4 526.2L497.9 526.6L498.1 526.7L498.1 526.9L498.2 527.2L498.3 527.3Z","ABW":"M483.9 521.6L484.7 522.2L484.8 522.4L484.9 522.7L485.4 523.4L485.4 523.8L485.3 523.9L485 523.9L484.7 523.8L484.6 523.6L484.8 523.6L484.8 523.5L484.4 523.3L483.5 522.4L483.3 522.3L483.2 522.3L483.1 522.1L483.1 521.9L483.3 521.7L483.3 521.5L483.2 521.3L483.1 521.1L483.1 520.9L483.3 520.8L483.8 521.5Z","NLY":"M505.2 526.3L504.7 528L504.3 527.3L504.3 525.9L504 525.4L503.6 525.2L503.3 524.8L503.3 524.1L505 525ZM554.6 446.5L554.4 446.8L554.2 446.8L554 446.5L553.9 446L554.1 446.2L554.2 446.2L554.3 446.3ZM551.6 444.8L551.5 444.8L551.3 444.7L551.3 444.5L551.4 444.4L551.5 444.5L551.6 444.6Z","VIR":"M538.5 443.1L538.2 443.1L538 443.2L537.6 443.5L537.4 443.5L535.4 443.9L535.2 444L535.3 443.8L535.3 443.6L535.2 443L535.2 442.8L535.3 442.7L535.6 442.9L535.8 442.8L536 442.6L536.3 442.5L536.7 442.9L537 443L537.1 443.1L537.2 443.2L537.4 442.9L537.7 442.8L538.1 442.8L538.4 443ZM535.9 434.9L536 435.1L536 435.4L535.6 435.2L535.1 435.3L535 435.1L535.1 434.8L535.2 434.7L535.4 434.6L535.3 434.5L535.4 434.5L535.8 434.6L535.9 434.6L536.1 434.7L536.3 434.8L536.3 435L536.2 435ZM534.3 435.3L534.2 435.4L533.9 435.2L533.8 435.1L533.6 434.9L533.6 435L533.5 434.9L533.3 435L533.1 435L533 434.8L532.7 434.9L532.5 434.7L532.8 434.5L533 434.4L533.4 434.4L533.6 434.6L533.6 434.5L533.4 434.4L533.4 434.3L533.6 434.3L534 434.6L534.4 434.9L534.6 435.2L534.5 435.2L534.4 435.2Z","VGB":"M538.7 433.3L538.5 433.4L538.3 433.3L538.2 433.1L538.3 432.6L539.3 432.5ZM536.9 434.1L536.1 434.1L535.9 433.9L536.2 433.5L537 433.5L537.3 433.6ZM539.2 429.5L539.4 430L539.3 430L538.7 429.6L538.3 429.6L538.1 429.5L538 429.3L538.8 429.3Z","TCA":"M450.3 383.4L450.3 383.5L449.5 383L448.1 382.9L447.8 382.1L448.3 382.1L450.1 382.4L450.6 383.1ZM447.4 382.1L447.2 382.3L446.4 381.7L446.2 381.4L445.9 381.3L445.5 381L445.5 380.5L446.5 380.6L447.1 381.8ZM441.6 381.6L443.2 382.4L444 382.4L444.1 382.5L443.7 382.7L443.6 382.8L442.2 382.9L441.8 382.8L441.6 382.3Z","CYM":"M311.6 412.6L315.4 412.6L315.7 413.2L311 413.7Z","BMU":"M494.6 270.3L493.8 270.5L493.6 270.4L493.4 270.3L494.1 270.1L494.6 269.4L494.8 269.5Z","MSR":"M563.2 456.5L563.2 456.6L563.2 456.8L563.2 456.9L563.3 457L563.3 457.1L563.3 457.3L563.3 457.4L563.2 457.4L563.1 457.4L562.6 457.3L562.5 456.8L562.5 456.1L562.6 455.5L562.7 455.6L562.8 455.6L562.8 455.8L562.9 456.1L563.1 456.3Z","AIA":"M552.6 436.7L551.2 437.3L551.2 437L552.3 436L552.7 436.1Z"},"divisa":"M398.7 990L390.7 989.5L379.6 990.1L377.3 988.9L378.6 986.3L373.8 986.7L372.3 984.9L373.3 982.4L375.3 982.3L381 979.2L380.5 977.7L382 976.4L385.1 975.3L387.1 973.2L386.4 971.9L388.3 971.1L387.9 969.9L390.9 968.6L387.4 967.3L392.1 967L392.8 965.8L388.8 965.9L390.3 964.3L389.3 962.7L390.5 961.7L388.1 961.2L389.1 958.8L391.8 957.9L391.3 956.3L392.2 952.9L396.3 948.6L397.9 946.2L401.8 945L401.4 941.3L402.3 937.7L403.8 936.3L409.4 934L409.9 931L414.7 926.3L416.4 925.8L418 921.7L416.4 921.8L416.3 918.4L414.1 914.7L415.2 912.7L419.3 909.1L421.1 908.6L422.3 905.8L422.1 903.7L424.1 902.5L426.6 899L431.6 896L435.8 891.8L440.4 890.6L439.2 888.2L441.3 886.1L440.8 882.8L443.4 880.4L442.2 879.3L445.8 876.5L454.7 873.3L459.8 866.9L458.4 866.2L464.1 861.9L467.5 860.8L469.5 858.7L473 859.7L479.5 858.6L483.4 858.5L484.6 861.6L489.4 856.5L491 855.8L499.7 854L500.8 855L503.7 856.5L505.1 858.7L510 860.3L511 861.1L514.9 861.3L519.7 860.9L523 862L529.8 863L533.6 863L534.7 864.1L530.6 868.2L527.1 871L526.5 872.4L521.4 876.4L532.5 875.1L538 874.1L540.9 872.2L543.3 872.1L546.7 869.2L552.2 865.9L554.4 863.6L557.1 859L560.7 857.8L562.2 858.1L562.1 861L558.1 866.6L553.6 869.4L549.5 871.1L546.5 873.5L540.9 876.6L527.7 886.5L521 890.9L517.9 893.4L517.6 894.7L511.8 900.8L510.2 903.6M393.6 997.4L397.2 991M458.4 866.2L454.7 867.1L452.1 867.2L452.4 862.9L451.3 860.6L451.8 858.8L449.2 857L450.1 855.1L448 854.5L448.8 852.1L450.6 850.6L449.7 850L452.5 847.8L448.3 845.7L448.6 840.1L446.6 839.7L445.3 837.2L444.7 835.4L446.8 834.3L451.8 830.7L453.6 828L450.6 827.7L449.5 824.4L452.7 821.4L451 819.9L453.1 817.1L457.6 813.7L456.4 810.3L457.7 808.8L458.9 804.2L462.7 800.9L455.7 790.7L463.7 789.8L464.8 790.4L468.6 789L472.7 785.8L476.5 785L478.3 783.3L483.9 780.4L488.5 777.2L493.8 774.9L503.1 772L503.6 773.1L502.8 776.3L501 778.2L501.1 781.5L499.9 784L500.1 785.8L502.3 789.3L506.4 790.4L507 791.6L511.5 791.2L515 790.3L517 791L519.7 790.3L521.8 792.1L527.1 791.7L529.8 793.8L536.5 791.8L541 792.7L540.3 795.7L540.8 798.5L539.8 801.9L537 802.8L539.1 804.7L537.6 810.3L551.8 806.8L553.6 806L551.5 809L550.6 813L553.3 814L554.6 813.6L554.7 818.4L550.6 824.5L546 829.7L547.6 830.7L544.6 832.6L545.4 830.3L539.2 828.8L531.3 830.9L515 837L512.6 840L508.1 843.9L506.9 847.1L500.8 855M455.7 790.7L451.5 791.2L446.5 792.9L443.8 792.9L446.3 780.8L438.6 785.7L434.3 786.6L427.7 787.5L426.1 783.8L421.1 783.6L416.4 784.2L419.6 781.5L419.7 780.5L416.2 778.2L415.7 776.8L413.6 776L411.3 772.9L412.2 771.5L409 770L409.7 768.4L412.8 767.5L412 765.7L412.8 764.1L416.2 761.8L419.6 760.4L421.2 758.3L420.2 756.3L424 751.8L425.9 747L428.3 746.2L434.3 742.5L439.7 739.5L443.8 738.6L450.6 736.5L453.1 734.4L457.9 733.4L459.6 734.5L461.8 734.5L463 733.4L469.3 717.3L475.1 701.5L473.9 698.9L473.1 694.5L470.3 693.3L468.8 691.7L470.2 683.7L473.3 682.8L477.6 680.7L481.1 681.1L481.6 678.5L479.5 676.7L473.5 677.8L474.6 670.3L478 669L481.1 669L494.8 666.3L494.1 665.1L495.1 663.3L497.1 665.5L499.2 664.7L503.4 660.2L505.1 660.1L507.3 664.9L506.5 669.6L509 668.9L513.3 672.4L514.6 672.8L517.3 671.8L521.9 668.7L523.6 671.4L528.3 665.8L532.6 663.2L535.5 660.3L537.4 659.8L539.7 657.4L541 653.9L548.1 648.6L548.5 646.4L543.1 647.3L541.9 646.7L542.4 643.4L541.2 639.1L541.8 634.5L538.6 631.5L536.5 628.1L537.5 627.3L538.9 628.6L542.2 627.9L544.3 629.9L551.7 628.2L554.5 631.3L556.7 629.9L557.7 625.6L560.8 623.2L563.2 623.3L569.2 619.5L572.1 616.1L574.7 615.2L577.4 611.7L579 608.8L577.9 606.5L583.4 604.7L584.6 606.3L583.9 610.5L582.6 613.2L585.4 613.2L586.4 614L585.9 615.9L587.2 618.9L585.8 622L584.1 623.7L584 626.5L582.2 631L581.5 634.5L582 638L583.1 638.7L582.5 642.9L586.4 647.5L589.4 648.4L592.6 646.6L592.9 644.9L594.6 642.8L597.1 642.8L597.8 641.2L601.2 639.6L603 636.8L605.7 634.9L607.8 635.7L610.8 634.1L614.5 634L615.6 631.5L614.2 629.2L616.1 626.3L617.6 627L620.4 625.8L623.8 623L626.3 625.1M540.5 902.1L539.7 901.8L541.2 899.4L545.4 896.5L543.2 895.5L543.2 894L540.6 893.8L539.2 892.4L535.2 892.2L534.1 890.9L530.2 892.8L530.3 890.7L527 889.1L523.7 890.7L521 890.9M557.1 859L559.2 856.6L564.5 848.8L562.3 848.2L559.1 850L556.1 850.9L556 848.8L558 843.2L557.3 841.4L554.7 842L553.6 841.2L548.8 843.5L541 844.7L545.1 837.3L544.6 832.6M434.7 843.8L440 842.3L441.7 840.1L441.5 839L445.3 837.2M467.3 534.1L464.4 535.7L458.9 537.9L454.8 545.6L452.1 547.2L448.7 551.8L446 557.5L443.6 568.5L442.7 570.5L438.2 577.6L438.4 578.5L442.4 576.6L443.7 578.4L445.9 578.5L447.3 585.4L450.4 588.6L450.9 592.8L449.6 594.7L448.7 599.8L449.1 602L452.2 602.7L453.5 606.3L455.9 607.5L459.6 606.4L464.9 606.2L467.6 605.7L472.3 603.8L475.6 604.8L479.2 604.7L486.4 614.2L488.4 614.3L490.7 612.8L498.1 611.8L502 610.6L505.5 608.7L508.8 608.7L510 611.3L507.4 615.9L507.1 617.8L504.5 622L504.2 626.3L503.1 631.8L504.4 639.4L507.7 644.1L507.1 645.3L500.8 651.7L503.2 652.3L507.2 656.2L509.1 667.4L509 668.9M463 733.4L459.2 730.1L456.8 730.9L454.5 730.5L464.3 719L464.2 718.1L454.9 715.4L448.7 717.5L444.5 716.3L441.3 718.5L435.9 720.3L433 719.9L429.6 720.9L426.3 720.1L426.9 718L426.4 715.6L422.6 714.7L422.9 713.1L421 710.4L418.4 710.1L416.1 708.7L413.6 708.3L411.7 704.5L406.9 701L404.9 701L402.4 699.8L400.4 700.6L392.3 698.5L389.9 696.6L386.5 695.8L383.7 698.3L377.7 698.3L370.6 697L370.1 694.7L367.6 693.9L366.8 692.7L365 692.9L358.1 690.7L352.8 688.2L350.2 686.4M367.4 612.9L368.7 609.8L370.1 608.4L370.4 605.9L372.6 608.1L376.5 605.6L376.6 603.7L379.1 601.6L376.1 595.1L375 594.1L376.7 591.6M400.4 700.6L395.6 701.2L398.1 704L400.2 705.4L400 709.5L397.8 709.4L395 715.9L387.4 722.5L379.1 727.4L362.7 732.3L358.2 736L357.5 737.3L355.9 736.5L354.8 740.1L351.1 745.3L351 747.5L348.6 748.5L345.7 751.5L342.3 751L338.2 746.7L336.1 746.9L331.5 745.3L328.2 746.8L326.8 746.1L328.6 744.5L326.5 743.1L329.3 742.6L331 741.4L329.7 737.1L329 736.7M577.9 606.5L572.8 599.3L575.4 594.9L575 590.4L575.7 589L579.6 587.1L582.7 584.2L583.5 581.7L580.7 581.4L580.2 577.9L582.2 573.5L583.4 573.1L586.6 569.5L588.5 565.9L587 563.2M609.1 594.3L607.9 597.1L608.7 598.3L607.5 600.9L604.3 602.1L602.4 604.6L602.9 606.2L600.6 612.5L600.6 614.5L601.9 617.8L603.9 620.8L606 619.9L606.1 625.3L607.3 627.7L609.1 633.6L610.8 634.1M198.8 470.3L194.5 470.3L196.7 451.9L198.2 440.8L198.8 438.4L201.7 439.1L202.9 438.3L206.3 433.3L207.3 430.9L210.3 430.4M290.4 577.6L289.2 578.6L286.6 577.1L284.4 579.2L284.7 585.2L288 587.1L288 587.9L285.3 590.1L286.4 591.7L286.4 594.4L283.9 596.3L285.1 597.2L286.4 600.1M240.1 550.3L241.8 548.4L252.6 553.1L255.6 551.7L261.1 553.2L264 556.7L269.6 557.7L271.9 556.3L272.2 555M182.1 503.6L182 502L185 498.9L186.5 498.5L189.1 496L189.3 493.4L191.5 493.4L194.5 494.2L199.6 499.7L202 500.7L202.4 502.7L206.7 500.7L208.8 502.5L211.3 502.5L212.4 503.8L210.9 510.4M157.7 490L158.7 487.9L158.5 486L160 482.2L158.7 479.7L159 478.5L165 467.4L180 467.5L180.7 462.6L178.3 460.8L177.7 457.9L174.8 455.5L170.4 449.8L175.2 449.8L176.2 441.4L198.2 440.8M207.1 472.9L197 482.1L194.8 483.1L193.6 486.3L194.1 490.4L191.5 493.4M279.5 484.8L275.4 484.6L272.6 486.3L268.2 488.3L262.4 489.1L259.1 490.9L256.2 490.6L253.1 488L251.2 489L250.4 491.5L248.5 492.8L248.1 495.9L245.2 497.9L243.7 499.8L239.9 502.7L239.1 504.2L236.3 502.1L235.5 500.6L233.9 501.5L231.3 505.2L225.7 505.1L225.2 506.1L225.9 512.5L223 513.9L222.4 516.6L221 517.6L217.2 517.5M453.2 412L454.7 416.3L454.4 418.3L455.9 420.7L454.2 422.7L455.5 426.5L454.1 428.2L452.4 428.3L456 432.3L456.4 436.9M97.2 109.1L98.4 107.8L97.5 105.9L97.8 103.5L105.5 92.4L106.7 88.9L109 86.1L105.7 86.7L101.9 89L98.1 90L100.1 88.2L102.7 83L104.8 81.7L101.8 82.1L100.5 81L117.7 69.4L135.3 58.5L153 48.3L171 38.9M434.8 165.8L431.9 164.9L431.4 162.8L428.5 162L424.8 153.3L420.5 151.4L417.2 152.1L413.6 150.4L409.7 154.7L408.8 157.5L409.2 159.6L406.8 161.7L405.9 163.5L402.5 163.1L401.5 164.9L376.2 163.9L372.6 164.4L362.8 169.6L360.2 172.3L344.2 172.1L340.4 173.1L342.7 176.8L341.7 177.6L331.2 180.5L322.2 181.6L311.7 185.4L309.5 185.4L305.7 183.4L306.5 181.2L311.3 178.9L312.7 175.9L315.3 172.6L312.9 161.2L304.9 158.4L304.9 156.6L302.1 156.9L300.8 154.1L297.9 154.7L295.9 152.1L272 144.6L263.7 146.7L259.9 146.8L259.4 146.2L254.7 146.5L254.2 146L249.1 147.1L240.3 144.4L235.2 145.2L229.6 144.3L229.7 141L227.9 140.7L226.8 143L208.6 144.2L184.8 146L136.9 149.6L119.7 150.8L103.8 151.7L89 152.3L79.9 152.5M88.3 115.5L91 114.1M133.6 339.2L131.4 340.5L127.9 338.9L125.5 338.9L117.8 335.4L117.8 331.9L116.9 329L118.1 323.4L116.7 321.6L114.3 315.6L114.6 313.8L114 308L110.7 301.6L106 301.6L104.2 301L99.7 303.7L97.2 307.8L94 310.8L92.3 310.2L88.4 307.4L86.6 304.7L87.1 300.1L86.9 295.2L85.5 293.8L81.1 285.1L69.4 286.1L67.5 290.5L49.7 291.9L41 286.9L32.9 281.9L34.4 280L20.9 282.2","larg":734}
+};
+PACOTES.americas.falas.pt = {
+titulo:"Donos do Mapa: Américas",
+nome:"Américas",
+todos:"das Américas",
+um:"país",
+toque:"país",
+varios:"países",
+aviso:"Neste mapa, a América Central e o Caribe aparecem ampliados, para caber o dedo. Na vida real, eles são bem menores que os outros.",
+regioes:{S:["América do Sul","América do Sul"],CB:["Caribe","Caribe (ilhas)"],C:["América Central","América Central (continente)"],N:["América do Norte","América do Norte"]},
+grupos:{latina:["América Latina","São 20 países das Américas onde se fala espanhol, português ou francês, línguas que vieram do latim."]},
+nomes:{pacifico:"Oceano Pacífico",atlantico:"Oceano Atlântico",groenlandia:"Groenlândia"},
+notas:{BOL:"O governo, porém, trabalha em La Paz."},
+tambemFaz:{BRA:"a Guiana Francesa, que é da França",SUR:"a Guiana Francesa, que é da França"},
+vizinho:["Qual destes tem fronteira por terra com","Vizinhos por terra","Único vizinho por terra"],
+/* nome, artigo, capital, dica da capital, gênero, rótulo da ficha, curiosidade */
+terr:{
+ARG:{nome:"Argentina",art:"a",cap:"Buenos Aires",dica:"São duas palavras que lembram bons ares.",gen:"f",rotulo:"ARG",curioso:"Aqui fica o Aconcágua, a montanha mais alta das Américas, com mais de 6.900 metros."},
+BOL:{nome:"Bolívia",art:"a",cap:"Sucre",dica:"Começa com Su e tem só 5 letras.",gen:"f",rotulo:"BOL",curioso:"O Salar de Uyuni é o maior deserto de sal do mundo."},
+BRA:{nome:"Brasil",art:"o",cap:"Brasília",dica:"O nome é muito parecido com o do país.",gen:"m",rotulo:"BRA",curioso:"É o maior país da América do Sul e o único das Américas que fala português."},
+CHL:{nome:"Chile",art:"o",cap:"Santiago",dica:"É um nome de santo que termina com Tiago.",gen:"m",rotulo:"CHI",curioso:"O deserto do Atacama é um dos lugares mais secos do mundo."},
+COL:{nome:"Colômbia",art:"a",cap:"Bogotá",dica:"Começa com Bo e termina com tá.",gen:"f",rotulo:"COL",curioso:"É o único país da América do Sul com praias nos dois lados: no Pacífico e no mar do Caribe."},
+ECU:{nome:"Equador",art:"o",cap:"Quito",dica:"Tem 5 letras e começa com Q.",gen:"m",rotulo:"EQU",curioso:"O nome vem da linha do Equador. As ilhas Galápagos, com tartarugas gigantes, são daqui."},
+GUY:{nome:"Guiana",art:"a",cap:"Georgetown",dica:"Em inglês, é a cidade do George.",gen:"f",rotulo:"GUI",curioso:"É o único país da América do Sul que tem o inglês como língua oficial."},
+PRY:{nome:"Paraguai",art:"o",cap:"Assunção",dica:"Rima com coração.",gen:"m",rotulo:"PAR",curioso:"A bandeira tem um desenho diferente na frente e atrás, coisa rara no mundo."},
+PER:{nome:"Peru",art:"o",cap:"Lima",dica:"É também o nome de uma fruta.",gen:"m",rotulo:"PER",curioso:"Machu Picchu, a cidade dos incas no alto das montanhas, fica aqui."},
+SUR:{nome:"Suriname",art:"o",cap:"Paramaribo",dica:"Começa igual ao Paraná.",gen:"m",rotulo:"SUR",curioso:"É o menor país da América do Sul, e a língua oficial é o holandês."},
+URY:{nome:"Uruguai",art:"o",cap:"Montevidéu",dica:"Começa com Monte e termina com déu.",gen:"m",rotulo:"URU",curioso:"Foi a casa da primeira Copa do Mundo, em 1930, e ganhou a taça."},
+VEN:{nome:"Venezuela",art:"a",cap:"Caracas",dica:"Começa com cara.",gen:"f",rotulo:"VEN",curioso:"Aqui fica o Salto Ángel, uma queda d'água com mais de 900 metros de altura."},
+BLZ:{nome:"Belize",art:"",cap:"Belmopan",dica:"Começa com Bel e termina com pan.",gen:"m",rotulo:"BLZ",curioso:"No mar daqui há um buraco azul quase redondo, com mais de 300 metros de largura."},
+CRI:{nome:"Costa Rica",art:"a",cap:"São José",dica:"É o nome do santo que foi marido de Maria.",gen:"f",rotulo:"CRC",curioso:"Não tem exército desde 1948."},
+SLV:{nome:"El Salvador",art:"",cap:"São Salvador",dica:"É São mais o nome da capital da Bahia.",gen:"m",rotulo:"ESA",curioso:"É o menor país do continente, sem contar as ilhas, e tem mais de vinte vulcões."},
+GTM:{nome:"Guatemala",art:"a",cap:"Cidade da Guatemala",dica:"Tem o mesmo nome do país.",gen:"f",rotulo:"GUA",curioso:"Tikal, uma cidade dos maias com pirâmides de até 70 metros, fica aqui."},
+HND:{nome:"Honduras",art:"",cap:"Tegucigalpa",dica:"É um nome comprido, que começa com Te e termina com galpa.",gen:"f",rotulo:"HON",curioso:"Em Copán há uma escada dos maias com mais de 2 mil símbolos gravados na pedra."},
+NIC:{nome:"Nicarágua",art:"a",cap:"Manágua",dica:"Termina com água.",gen:"f",rotulo:"NIC",curioso:"Tem o maior lago da América Central, e nele vivem tubarões."},
+PAN:{nome:"Panamá",art:"o",cap:"Cidade do Panamá",dica:"Tem o mesmo nome do país.",gen:"m",rotulo:"PAN",curioso:"O Canal do Panamá liga o oceano Atlântico ao Pacífico desde 1914."},
+ATG:{nome:"Antígua e Barbuda",art:"",cap:"Saint John's",dica:"É São João, em inglês.",gen:"f",rotulo:"ATG",curioso:"O país tem o nome das suas duas ilhas principais: Antígua e Barbuda."},
+BHS:{nome:"Bahamas",art:"as",cap:"Nassau",dica:"É também o sobrenome de Maurício, o holandês que governou o Recife.",gen:"f",rotulo:"BAH",curioso:"São cerca de 700 ilhas. Foi por aqui que Colombo chegou às Américas, em 1492."},
+BRB:{nome:"Barbados",art:"",cap:"Bridgetown",dica:"Em inglês, bridge é ponte e town é cidade.",gen:"m",rotulo:"BRB",curioso:"Virou república em 2021. A cantora Rihanna nasceu aqui."},
+CUB:{nome:"Cuba",art:"",cap:"Havana",dica:"Rima com banana.",gen:"f",rotulo:"CUB",curioso:"É a maior ilha do Caribe. Aqui vive o menor pássaro do mundo, um beija-flor."},
+DMA:{nome:"Dominica",art:"a",cap:"Roseau",dica:"Começa com Rose.",gen:"f",rotulo:"DMA",curioso:"A bandeira tem um papagaio, o sisserou, que só vive nesta ilha."},
+GRD:{nome:"Granada",art:"",cap:"Saint George's",dica:"É São Jorge, em inglês.",gen:"f",rotulo:"GRA",curioso:"É chamada de Ilha das Especiarias, e a noz-moscada aparece na bandeira."},
+HTI:{nome:"Haiti",art:"o",cap:"Porto Príncipe",dica:"É um lugar de navios e o filho do rei.",gen:"m",rotulo:"HAI",curioso:"Ficou independente em 1804, depois de uma revolução feita pelas pessoas escravizadas."},
+JAM:{nome:"Jamaica",art:"a",cap:"Kingston",dica:"Começa com king, que é rei em inglês.",gen:"f",rotulo:"JAM",curioso:"É a terra do reggae e do Usain Bolt, o homem mais rápido do mundo."},
+DOM:{nome:"República Dominicana",art:"a",cap:"Santo Domingo",dica:"Tem santo no nome e lembra um dia do fim de semana.",gen:"f",rotulo:"DOM",curioso:"Santo Domingo é a cidade mais antiga fundada por europeus nas Américas que ainda tem moradores."},
+KNA:{nome:"São Cristóvão e Névis",art:"",cap:"Basseterre",dica:"Começa com Basse e termina com terre.",gen:"m",rotulo:"SKN",curioso:"É o menor país das Américas em tamanho e também em número de pessoas."},
+LCA:{nome:"Santa Lúcia",art:"",cap:"Castries",dica:"Começa com Cas e termina com tries.",gen:"f",rotulo:"LCA",curioso:"O nome é uma homenagem a uma mulher, Santa Luzia. As montanhas Pitons são o cartão-postal."},
+VCT:{nome:"São Vicente e Granadinas",art:"",cap:"Kingstown",dica:"Em inglês, é a cidade do rei.",gen:"m",rotulo:"VIN",curioso:"Tem 32 ilhas e ilhotas. O vulcão La Soufrière entrou em erupção em 2021."},
+TTO:{nome:"Trinidad e Tobago",art:"",cap:"Porto de Espanha",dica:"É um lugar de navios e um país da Europa.",gen:"m",rotulo:"TRI",curioso:"O tambor de aço, que toca notas como um piano, foi inventado aqui."},
+CAN:{nome:"Canadá",art:"o",cap:"Ottawa",dica:"Começa com O e tem dois T.",gen:"m",rotulo:"CAN",curioso:"É o maior país das Américas e tem o maior litoral do mundo."},
+USA:{nome:"Estados Unidos",art:"os",cap:"Washington",dica:"É o sobrenome do primeiro presidente do país.",gen:"m",rotulo:"EUA",curioso:"Foi o primeiro país das Américas a ficar independente, em 1776."},
+MEX:{nome:"México",art:"o",cap:"Cidade do México",dica:"Tem o mesmo nome do país.",gen:"m",rotulo:"MEX",curioso:"A Cidade do México foi construída no lugar de Tenochtitlán, a capital dos astecas."}},
+/* pergunta, certa, erradas, dica, para saber. Para completar, some linhas aqui e em banco. */
+banco:[
+["Qual é o maior país da América do Sul?","Brasil",["Argentina","Peru","Colômbia"],"É onde você mora!","O Brasil ocupa quase metade da América do Sul."],
+["Qual oceano banha o Chile?","Pacífico",["Atlântico","Índico","Ártico"],"Não é o mesmo oceano do Brasil.","O Chile é um país comprido, espremido entre as montanhas e o Pacífico."],
+["Em qual país fica Machu Picchu?","Peru",["Canadá","Cuba","Uruguai"],"A capital é Lima.","Machu Picchu foi construída pelos incas no alto das montanhas."],
+["Qual é a grande cadeia de montanhas da América do Sul?","Cordilheira dos Andes",["Alpes","Himalaia","Montes Urais"],"Ela passa pelo Chile, pelo Peru e pelo Equador.","Os Andes são a cadeia de montanhas mais comprida dos continentes."],
+["Qual canal liga o oceano Atlântico ao Pacífico?","Canal do Panamá",["Canal de Suez","Canal da Mancha","Rio Amazonas"],"Fica em um país estreitinho da América Central.","Sem o canal, os navios teriam que dar a volta pelo sul da América do Sul."],
+["Qual rio leva mais água no mundo inteiro?","Rio Amazonas",["Rio Paraná","Rio São Francisco","Rio Jaguaribe"],"Tem o nome do maior estado do Brasil.","O Amazonas nasce no Peru e chega ao mar no Brasil."],
+["Qual é o maior país das Américas?","Canadá",["Brasil","Estados Unidos","México"],"É o que fica mais ao norte.","O Canadá é o segundo maior país do mundo."],
+["Quais países da América do Sul não têm mar?","Bolívia e Paraguai",["Chile e Peru","Uruguai e Equador","Guiana e Suriname"],"Olhe no mapa quais ficam cercados por outros países.","A Bolívia e o Paraguai são cercados de terra por todos os lados."],
+["Quais países da América do Sul não fazem fronteira com o Brasil?","Chile e Equador",["Peru e Bolívia","Argentina e Uruguai","Colômbia e Venezuela"],"Os dois ficam do lado do Pacífico.","Todos os outros países da América do Sul encostam no Brasil."],
+["Qual é a montanha mais alta das Américas?","Aconcágua",["Pico da Neblina","Monte Everest","Corcovado"],"Fica na Argentina.","O Aconcágua tem mais de 6.900 metros."],
+["Em qual país fica o deserto do Atacama?","Chile",["Brasil","Cuba","Panamá"],"É um país bem comprido e estreito.","O Atacama é um dos lugares mais secos do mundo."],
+["As Cataratas do Niágara ficam entre quais países?","Canadá e Estados Unidos",["Brasil e Argentina","México e Guatemala","Chile e Peru"],"Ficam bem no norte do mapa.","Entre o Brasil e a Argentina ficam as Cataratas do Iguaçu."],
+["As ilhas Galápagos, das tartarugas gigantes, são de qual país?","Equador",["Bolívia","Haiti","Canadá"],"O país tem o nome da linha que divide o mundo ao meio.","As ilhas ficam no Pacífico, a uns mil quilômetros da costa."],
+["O maior deserto de sal do mundo fica em qual país?","Bolívia",["Jamaica","Uruguai","Canadá"],"É um país sem mar.","É o Salar de Uyuni."],
+["Qual é a maior ilha do Caribe?","Cuba",["Jamaica","Barbados","Granada"],"A capital é Havana.","Depois de Cuba vem a ilha do Haiti e da República Dominicana."],
+["O Salto Ángel, com mais de 900 metros de queda, fica em qual país?","Venezuela",["Paraguai","México","Costa Rica"],"A capital é Caracas.","O Salto Ángel fica no Parque Nacional Canaima."],
+["Quais países dividem a mesma ilha?","Haiti e República Dominicana",["Cuba e Jamaica","Barbados e Granada","Bahamas e Dominica"],"A ilha fica ao lado de Cuba.","A ilha se chama Hispaniola."],
+["Quantos países há nas Américas?","35",["15","27","60"],"É mais que o número de estados do Brasil.","São 12 na América do Sul, 7 na América Central, 13 no Caribe e 3 na América do Norte."],
+["Qual é o menor país das Américas?","São Cristóvão e Névis",["Uruguai","El Salvador","Cuba"],"É um país de duas ilhas do Caribe.","É o menor em tamanho e em número de pessoas."],
+["Em qual país há um lago enorme onde vivem tubarões?","Nicarágua",["Paraguai","Canadá","Bolívia"],"Fica na América Central.","Os tubarões sobem do mar do Caribe pelo rio San Juan."],
+["Quem já vivia nas Américas antes de os europeus chegarem?","Os povos indígenas",["Os romanos","Os japoneses","Os holandeses"],"Os incas, os maias e os tupis eram alguns deles.","Eles viviam aqui milhares de anos antes de Colombo."],
+["Em que ano Cristóvão Colombo chegou às Américas?","1492",["1500","1822","1930"],"Foi oito anos antes de Cabral chegar ao Brasil.","Colombo chegou pelas ilhas que hoje são as Bahamas."],
+["A festa colorida do Dia dos Mortos é famosa em qual país?","México",["Canadá","Uruguai","Suriname"],"Fica logo ao sul dos Estados Unidos.","A festa é nos dias 1 e 2 de novembro."],
+["O reggae nasceu em qual país?","Jamaica",["Argentina","Chile","Canadá"],"É uma ilha do Caribe.","O corredor Usain Bolt também nasceu lá."],
+["Qual povo construiu Machu Picchu?","Incas",["Vikings","Romanos","Egípcios"],"Viviam nas montanhas do Peru.","Machu Picchu foi construída por volta de 1450."],
+["Qual país tem o nome em homenagem a Simón Bolívar?","Bolívia",["Brasil","Belize","Barbados"],"Compare o sobrenome dele com o nome do país.","Bolívar ajudou vários países a ficarem independentes da Espanha."],
+["Qual povo construiu a cidade de Tikal, na Guatemala?","Maias",["Incas","Romanos","Egípcios"],"O nome começa com Ma.","Os maias viviam na América Central e no México."],
+["Qual país recebeu a primeira Copa do Mundo, em 1930?","Uruguai",["Brasil","México","Estados Unidos"],"A capital é Montevidéu.","O Uruguai também ganhou aquela Copa."],
+["Qual foi o primeiro país das Américas a ficar independente?","Estados Unidos",["Brasil","Cuba","México"],"Foi em 1776. A língua mais falada lá é o inglês.","O Brasil ficou independente em 1822."],
+["De quem vem o nome América?","Américo Vespúcio",["Cristóvão Colombo","Simón Bolívar","Pedro Álvares Cabral"],"Olhe bem o primeiro nome dele.","Ele foi um navegador que viajou pelas costas das Américas."],
+["As 50 estrelas da bandeira dos Estados Unidos representam o quê?","Os 50 estados",["50 presidentes","50 rios","50 batalhas"],"O Brasil tem 26 deles.","As 13 listras lembram as 13 colônias do começo do país."],
+["A Cidade do México fica onde era a capital de qual povo?","Astecas",["Incas","Tupis","Vikings"],"O nome começa com A.","A capital deles se chamava Tenochtitlán e ficava em um lago."],
+["Em 1804, o Haiti ficou independente de qual país?","França",["Espanha","Portugal","Inglaterra"],"É o país da Torre Eiffel.","A independência veio de uma revolução das pessoas escravizadas."],
+["José de San Martín ajudou a libertar a Argentina, o Chile e qual outro país?","Peru",["México","Cuba","Canadá"],"É vizinho do Chile, ao norte.","O exército dele atravessou a Cordilheira dos Andes."],
+["Em que ano o Canal do Panamá foi inaugurado?","1914",["1500","1822","1994"],"Foi depois da República do Brasil e antes da primeira Copa.","Ele liga os oceanos Atlântico e Pacífico."],
+["Qual país acabou com o próprio exército em 1948?","Costa Rica",["Estados Unidos","Brasil","Colômbia"],"Fica entre a Nicarágua e o Panamá.","A Costa Rica continua sem exército até hoje."],
+["Qual é o único país das Américas que fala português?","Brasil",["Argentina","México","Suriname"],"Que língua você está lendo agora?","Quase todos os vizinhos do Brasil falam espanhol."],
+["No Paraguai, qual língua indígena é oficial junto com o espanhol?","Guarani",["Inglês","Holandês","Francês"],"É também o nome de um povo indígena do Brasil.","Muita gente no Paraguai fala as duas línguas."],
+["O Canadá tem duas línguas oficiais. Uma é o inglês. Qual é a outra?","Francês",["Espanhol","Português","Holandês"],"É a língua falada em Paris.","Por isso o Canadá é chamado de país bilíngue."],
+["O que une os países da América Latina?","Falam línguas que vieram do latim",["Não têm praia","Ficam no Caribe","Têm neve o ano todo"],"Espanhol, português e francês são assim.","Por isso o Brasil faz parte da América Latina."],
+["Qual país da América do Sul tem o inglês como língua oficial?","Guiana",["Uruguai","Peru","Chile"],"Fica ao lado da Venezuela e do Suriname.","A Guiana já foi colônia do Reino Unido."]]
+};
+PACOTES.americas.falas.en = {
+titulo:"Owners of the Map: The Americas",
+nome:"The Americas",
+todos:"in the Americas",
+um:"country",
+toque:"country",
+toques:"countries",
+varios:"countries",
+aviso:"On this map, Central America and the Caribbean are drawn bigger, so your finger fits. In real life, they are much smaller than the others. In the United States, schools usually count them as part of North America. Here they are separate regions.",
+regioes:{S:["South America","South America"],CB:["Caribbean","Caribbean (islands)"],C:["Central America","Central America (mainland)"],N:["North America","North America"]},
+grupos:{latina:["Latin America","These are the 20 countries in the Americas where people speak Spanish, Portuguese or French, languages that came from Latin."]},
+nomes:{pacifico:"Pacific Ocean",atlantico:"Atlantic Ocean",groenlandia:"Greenland"},
+notas:{BOL:"But the government works in La Paz."},
+tambemFaz:{BRA:"French Guiana, which belongs to France",SUR:"French Guiana, which belongs to France"},
+vizinho:["Which of these shares a land border with","Land neighbors of","The only land neighbor of"],
+terr:{
+ARG:{nome:"Argentina",art:"",cap:"Buenos Aires",dica:"It is two words in Spanish that mean good air.",rotulo:"ARG",curioso:"Aconcagua is here. It is the highest mountain in the Americas, more than 22,800 feet high (6,961 meters)."},
+BOL:{nome:"Bolivia",art:"",cap:"Sucre",dica:"It starts with Su and has only 5 letters.",rotulo:"BOL",curioso:"Salar de Uyuni is the largest salt flat in the world."},
+BRA:{nome:"Brazil",art:"",cap:"Brasília",dica:"It is almost the same as the name of the country.",rotulo:"BRA",curioso:"It is the largest country in South America and the only one in the Americas where the official language is Portuguese."},
+CHL:{nome:"Chile",art:"",cap:"Santiago",dica:"It starts with San and ends with ago.",rotulo:"CHI",curioso:"The Atacama Desert is one of the driest places in the world."},
+COL:{nome:"Colombia",art:"",cap:"Bogotá",dica:"It starts with Bo and ends with tá.",rotulo:"COL",curioso:"It is the only country in South America with beaches on both sides: on the Pacific Ocean and on the Caribbean Sea."},
+ECU:{nome:"Ecuador",art:"",cap:"Quito",dica:"It has 5 letters and starts with Q.",rotulo:"ECU",curioso:"Its name is the Spanish word for equator. The Galápagos Islands, with their giant tortoises, belong to it."},
+GUY:{nome:"Guyana",art:"",cap:"Georgetown",dica:"It is two words in one: a man's name and a small city.",rotulo:"GUY",curioso:"It is the only country in South America with English as its official language."},
+PRY:{nome:"Paraguay",art:"",cap:"Asunción",dica:"It starts with A and ends with ción.",rotulo:"PAR",curioso:"Its flag has a different drawing on the front and on the back, which is very rare."},
+PER:{nome:"Peru",art:"",cap:"Lima",dica:"It is also the name of a bean.",rotulo:"PER",curioso:"Machu Picchu, the city of the Incas high in the mountains, is here."},
+SUR:{nome:"Suriname",art:"",cap:"Paramaribo",dica:"It starts with the same four letters as Paraguay.",rotulo:"SUR",curioso:"It is the smallest country in South America, and its official language is Dutch."},
+URY:{nome:"Uruguay",art:"",cap:"Montevideo",dica:"It starts with Monte. The rest is something you watch on a screen.",rotulo:"URU",curioso:"It hosted the first soccer World Cup, in 1930, and won it."},
+VEN:{nome:"Venezuela",art:"",cap:"Caracas",dica:"The first three letters spell something you drive.",rotulo:"VEN",curioso:"Angel Falls is here. The water drops more than 3,000 feet (900 meters)."},
+BLZ:{nome:"Belize",art:"",cap:"Belmopan",dica:"It starts with Bel and ends with pan.",rotulo:"BLZ",curioso:"In its sea there is a blue hole that is almost round, about 1,000 feet (300 meters) wide."},
+CRI:{nome:"Costa Rica",art:"",cap:"San José",dica:"A big city in California has the same name.",rotulo:"CRC",curioso:"It has had no army since 1948."},
+SLV:{nome:"El Salvador",art:"",cap:"San Salvador",dica:"It is San plus part of the country's name.",rotulo:"ESA",curioso:"It is the smallest country on the mainland of the Americas, and it has more than twenty volcanoes."},
+GTM:{nome:"Guatemala",art:"",cap:"Guatemala City",dica:"It is the name of the country plus one word.",rotulo:"GUA",curioso:"Tikal, a city of the Maya with pyramids up to 230 feet (70 meters) tall, is here."},
+HND:{nome:"Honduras",art:"",cap:"Tegucigalpa",dica:"It is a long name that starts with Te and ends with galpa.",rotulo:"HON",curioso:"In Copán there is a staircase made by the Maya with more than 2,000 symbols carved in the stone."},
+NIC:{nome:"Nicaragua",art:"",cap:"Managua",dica:"It ends with agua, the Spanish word for water.",rotulo:"NIC",curioso:"It has the largest lake in Central America, and sharks live in it."},
+PAN:{nome:"Panama",art:"",cap:"Panama City",dica:"It is the name of the country plus one word.",rotulo:"PAN",curioso:"The Panama Canal has connected the Atlantic and the Pacific oceans since 1914."},
+ATG:{nome:"Antigua and Barbuda",art:"",cap:"Saint John's",dica:"It is a saint with a very common name that starts with J.",rotulo:"ATG",curioso:"The country is named after its two main islands: Antigua and Barbuda."},
+BHS:{nome:"Bahamas",art:"the",cap:"Nassau",dica:"It starts with the same three letters as NASA.",rotulo:"BAH",curioso:"It has about 700 islands. This is where Columbus reached the Americas, in 1492."},
+BRB:{nome:"Barbados",art:"",cap:"Bridgetown",dica:"It is two words in one: something that crosses a river, and a small city.",rotulo:"BRB",curioso:"It became a republic in 2021. The singer Rihanna was born here."},
+CUB:{nome:"Cuba",art:"",cap:"Havana",dica:"It has the same ending as banana.",rotulo:"CUB",curioso:"It is the largest island in the Caribbean. The smallest bird in the world, a hummingbird, lives here."},
+DMA:{nome:"Dominica",art:"",cap:"Roseau",dica:"It starts with the name of a flower.",rotulo:"DMA",curioso:"Its flag has a parrot, the sisserou, that lives only on this island."},
+GRD:{nome:"Grenada",art:"",cap:"Saint George's",dica:"It is the saint who fights the dragon in the story.",rotulo:"GRN",curioso:"It is called the Island of Spice, and there is a nutmeg on its flag."},
+HTI:{nome:"Haiti",art:"",cap:"Port-au-Prince",dica:"In French, it is a place for ships and the son of a king.",rotulo:"HAI",curioso:"It became independent in 1804, after a revolution led by enslaved people."},
+JAM:{nome:"Jamaica",art:"",cap:"Kingston",dica:"It starts with the man who wears a crown.",rotulo:"JAM",curioso:"It is the home of reggae and of Usain Bolt, the fastest man in the world."},
+DOM:{nome:"Dominican Republic",art:"the",cap:"Santo Domingo",dica:"In Spanish, the second word is also a day of the weekend.",rotulo:"DOM",curioso:"Santo Domingo is the oldest city founded by Europeans in the Americas where people still live."},
+KNA:{nome:"Saint Kitts and Nevis",art:"",cap:"Basseterre",dica:"It starts with Basse and ends with terre.",rotulo:"SKN",curioso:"It is the smallest country in the Americas, both in size and in number of people."},
+LCA:{nome:"Saint Lucia",art:"",cap:"Castries",dica:"It starts with Cas and ends with tries.",rotulo:"LCA",curioso:"It is named after a woman, Saint Lucy. The Pitons, two pointed mountains, are its most famous view."},
+VCT:{nome:"Saint Vincent and the Grenadines",art:"",cap:"Kingstown",dica:"It is two words in one: the man who wears a crown, and a small city.",rotulo:"VIN",curioso:"It has 32 islands and small islets. The volcano La Soufrière erupted in 2021."},
+TTO:{nome:"Trinidad and Tobago",art:"",cap:"Port of Spain",dica:"It is a place for ships and a country in Europe.",rotulo:"TRI",curioso:"The steel drum, which plays notes like a piano, was invented here."},
+CAN:{nome:"Canada",art:"",cap:"Ottawa",dica:"It starts with O and has a double T.",rotulo:"CAN",curioso:"It is the largest country in the Americas and has the longest coastline in the world."},
+USA:{nome:"United States",art:"the",cap:"Washington, D.C.",dica:"It has the last name of the country's first president.",rotulo:"USA",curioso:"It was the first country in the Americas to become independent, in 1776."},
+MEX:{nome:"Mexico",art:"",cap:"Mexico City",dica:"It is the name of the country plus one word.",rotulo:"MEX",curioso:"Mexico City was built on the site of Tenochtitlan, the capital of the Aztecs."}},
+banco:[
+["What is the largest country in South America?","Brazil",["Argentina","Peru","Colombia"],"Its capital is Brasília.","Brazil covers almost half of South America."],
+["Which ocean touches Chile?","Pacific",["Atlantic","Indian","Arctic"],"It is not the ocean that touches Brazil.","Chile is a long country squeezed between the mountains and the Pacific."],
+["In which country is Machu Picchu?","Peru",["Canada","Cuba","Uruguay"],"Its capital is Lima.","Machu Picchu was built by the Incas high in the mountains."],
+["What is the great mountain range of South America?","Andes",["Alps","Himalayas","Urals"],"It crosses Chile, Peru and Ecuador.","The Andes are the longest mountain range on land."],
+["Which canal connects the Atlantic Ocean to the Pacific?","Panama Canal",["Suez Canal","English Channel","Amazon River"],"It is in a very narrow country in Central America.","Without the canal, ships would have to go around the southern tip of South America."],
+["Which river carries the most water in the whole world?","Amazon River",["Paraná River","São Francisco River","Mississippi River"],"It runs through the largest rainforest in the world.","It begins in Peru and reaches the sea in Brazil."],
+["What is the largest country in the Americas?","Canada",["Brazil","United States","Mexico"],"It is the one farthest north.","Canada is the second largest country in the world."],
+["Which South American countries have no coast?","Bolivia and Paraguay",["Chile and Peru","Uruguay and Ecuador","Guyana and Suriname"],"Look on the map for the ones surrounded by other countries.","Bolivia and Paraguay have land on every side."],
+["Which South American countries do not share a border with Brazil?","Chile and Ecuador",["Peru and Bolivia","Argentina and Uruguay","Colombia and Venezuela"],"Both are on the Pacific side.","All the other countries in South America touch Brazil."],
+["What is the highest mountain in the Americas?","Aconcagua",["Denali","Mount Everest","Corcovado"],"It is in Argentina.","Aconcagua is more than 22,800 feet high (6,961 meters)."],
+["In which country is the Atacama Desert?","Chile",["Brazil","Cuba","Panama"],"It is a very long and narrow country.","The Atacama is one of the driest places in the world."],
+["Niagara Falls is between which countries?","Canada and the United States",["Brazil and Argentina","Mexico and Guatemala","Chile and Peru"],"It is far north on the map.","Between Brazil and Argentina there is another famous one: Iguazu Falls."],
+["The Galápagos Islands, home of giant tortoises, belong to which country?","Ecuador",["Bolivia","Haiti","Canada"],"The country is named after the line that divides the world in half.","The islands are in the Pacific, about 600 miles (1,000 kilometers) from the coast."],
+["Which country has the largest salt flat in the world?","Bolivia",["Jamaica","Uruguay","Canada"],"It is a country with no coast.","It is called Salar de Uyuni."],
+["What is the largest island in the Caribbean?","Cuba",["Jamaica","Barbados","Grenada"],"Its capital is Havana.","The second largest is the island shared by Haiti and the Dominican Republic."],
+["Angel Falls drops more than 3,000 feet (900 meters). In which country is it?","Venezuela",["Paraguay","Mexico","Costa Rica"],"Its capital is Caracas.","Angel Falls is in Canaima National Park."],
+["Which countries share the same island?","Haiti and the Dominican Republic",["Cuba and Jamaica","Barbados and Grenada","The Bahamas and Dominica"],"The island is right next to Cuba.","The island is called Hispaniola."],
+["How many countries are there in the Americas?","35",["15","27","60"],"South America has 12 and the Caribbean has 13. Now add the others.","There are 12 in South America, 7 in Central America, 13 in the Caribbean and 3 in North America."],
+["What is the smallest country in the Americas?","Saint Kitts and Nevis",["Uruguay","El Salvador","Cuba"],"It is a country of two Caribbean islands.","It is the smallest in size and in number of people."],
+["Which country has a huge lake where sharks live?","Nicaragua",["Paraguay","Canada","Bolivia"],"It is in Central America.","The sharks swim up from the Caribbean Sea along the San Juan River."],
+["Who already lived in the Americas before the Europeans arrived?","Indigenous peoples",["The Romans","The Japanese","The Dutch"],"The Incas, the Maya and the Tupi were some of them.","They lived here for thousands of years before Columbus."],
+["In which year did Christopher Columbus reach the Americas?","1492",["1500","1822","1930"],"It was in the 1400s.","Columbus arrived at the islands that are now the Bahamas."],
+["The colorful Day of the Dead is a famous holiday in which country?","Mexico",["Canada","Uruguay","Suriname"],"It is just south of the United States.","The holiday is on November 1 and 2."],
+["Reggae music was born in which country?","Jamaica",["Argentina","Chile","Canada"],"It is an island in the Caribbean.","The runner Usain Bolt was born there too."],
+["Which people built Machu Picchu?","Incas",["Vikings","Romans","Egyptians"],"They lived in the mountains of Peru.","Machu Picchu was built around the year 1450."],
+["Which country was named after Simón Bolívar?","Bolivia",["Brazil","Belize","Barbados"],"Compare his last name with the name of the country.","Bolívar helped several countries become independent from Spain."],
+["Which people built the city of Tikal, in Guatemala?","Maya",["Incas","Romans","Egyptians"],"Their name starts with M.","The Maya lived in Central America and Mexico."],
+["Which country hosted the first soccer World Cup, in 1930?","Uruguay",["Brazil","Mexico","United States"],"Its capital is Montevideo.","Uruguay also won that World Cup."],
+["Which was the first country in the Americas to become independent?","United States",["Brazil","Cuba","Mexico"],"It was in 1776. English is the most spoken language there.","Brazil became independent in 1822."],
+["Who was America named after?","Amerigo Vespucci",["Christopher Columbus","Simón Bolívar","Pedro Álvares Cabral"],"Look closely at his first name.","He was an explorer who sailed along the coasts of the Americas."],
+["What do the 50 stars on the flag of the United States stand for?","The 50 states",["50 presidents","50 rivers","50 battles"],"California and Florida are two of them.","The 13 stripes stand for the 13 colonies at the beginning of the country."],
+["Mexico City stands where the capital of which people used to be?","Aztecs",["Incas","Tupi","Vikings"],"Their name starts with A.","Their capital was called Tenochtitlan, and it was in a lake."],
+["In 1804, Haiti became independent from which country?","France",["Spain","Portugal","England"],"It is the country of the Eiffel Tower.","Independence came from a revolution led by enslaved people."],
+["José de San Martín helped free Argentina, Chile and which other country?","Peru",["Mexico","Cuba","Canada"],"It is next to Chile, to the north.","His army crossed the Andes mountains."],
+["In which year did the Panama Canal open?","1914",["1500","1822","1994"],"There were already airplanes, but there was no World Cup yet.","It connects the Atlantic and Pacific oceans."],
+["Which country ended its own army in 1948?","Costa Rica",["United States","Brazil","Colombia"],"It is between Nicaragua and Panama.","Costa Rica still has no army today."],
+["What is the only country in the Americas where the official language is Portuguese?","Brazil",["Argentina","Mexico","Suriname"],"It is the largest country in South America.","Almost all of Brazil's neighbors speak Spanish."],
+["In Paraguay, which Indigenous language is official together with Spanish?","Guarani",["English","Dutch","French"],"It is also the name of an Indigenous people of Brazil.","Many people in Paraguay speak both languages."],
+["Canada has two official languages. One is English. What is the other?","French",["Spanish","Portuguese","Dutch"],"It is the language people speak in Paris.","That is why Canada is called a bilingual country."],
+["What do the countries of Latin America have in common?","Their languages came from Latin",["They have no beaches","They are in the Caribbean","They have snow all year"],"Spanish, Portuguese and French are like that.","That is why Brazil is part of Latin America."],
+["Which South American country has English as its official language?","Guyana",["Uruguay","Peru","Chile"],"It is next to Venezuela and Suriname.","Guyana used to be a colony of the United Kingdom."]]
+};
+/* ===== 2. Jogo: regras sem tela e sem idioma. A partida inteira mora em um objeto (S) que vira texto com JSON.
+   Toda jogada passa por joga(S, ação); para jogar em aparelhos diferentes, basta enviar as ações ou o S. ===== */
+let P,UF,SIGLAS,REG,VIZ,TERRA,MAR,CATALOGO,LINGUAS;
+function carrega(pacote){
+  P=pacote; UF=P.territorios; REG=P.regioes; VIZ={}; TERRA={}; SIGLAS=Object.keys(UF);
+  for(const s of SIGLAS){VIZ[s]=[];TERRA[s]=[]}
+  const pares=t=>t?t.split(" ").map(d=>d.split("-")):[];
+  MAR=pares(P.mar);
+  for(const [a,b] of pares(P.terra)){VIZ[a].push(b);VIZ[b].push(a);TERRA[a].push(b);TERRA[b].push(a)}
+  for(const [a,b] of MAR){VIZ[a].push(b);VIZ[b].push(a)}
+  LINGUAS=[...new Set(SIGLAS.map(s=>UF[s].lingua).filter(Boolean))];
+  // catálogo de perguntas: id, tema e nível
+  CATALOGO=[]; const fora=new Set(P.semInversa.split(" ")), sem=new Set(P.semOficial.split(" "));
+  for(const s of SIGLAS){
+    const n=UF[s].nivel;
+    CATALOGO.push(["cap:"+s,"cap",n]);
+    if(!fora.has(s)) CATALOGO.push(["inv:"+s,"inv",n===1?1:3]);
+    CATALOGO.push(["reg:"+s,"lugar",Math.min(n,2)]);
+    if(TERRA[s].length) CATALOGO.push(["viz:"+s,"lugar",n===1?P.nivelVizinho:3]);
+    if(UF[s].lingua&&!sem.has(s)&&P.temas.includes("lingua")) CATALOGO.push(["lin:"+s,"lingua",n]);
+  }
+  P.banco.forEach((q,i)=>CATALOGO.push(["b:"+i,q[0],q[1]]));
+}
+const daReg = r => SIGLAS.filter(s=>UF[s].reg===r);
+const PESO = {9:[.65,.3,.05],10:[.35,.45,.2],11:[.1,.45,.45]};  // chance de cada nível pela idade
+let rnd = Math.random;
+const sorteia = l => l[Math.floor(rnd()*l.length)];
+const embaralha = l => {l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l};
+
+/* A pergunta guarda só siglas e números; quem escreve o texto é o idioma de cada aparelho. */
+function montaPergunta(id){
+  const [t,k] = id.split(":"), u=UF[k], tres=l=>embaralha(l).slice(0,3); let certa,erradas,par=null;
+  if(t==="b"){certa=0;erradas=[1,2,3]}
+  if(t==="cap"){ // capitais de nome quase igual na mesma pergunta confundem sem ensinar
+    const p=s=>Object.values(P.falas).map(f=>f.terr[s].cap.slice(0,5)), igual=(a,b)=>p(a).some((x,i)=>x===p(b)[i]);
+    certa=k; erradas=[]; for(const s of embaralha(SIGLAS)) if(erradas.length<3&&s!==k&&!igual(s,k)&&!erradas.some(x=>igual(x,s))) erradas.push(s);
+  }
+  if(t==="inv"){certa=k;erradas=[sorteia(daReg(u.reg).filter(s=>s!==k)),...embaralha(SIGLAS.filter(s=>UF[s].reg!==u.reg)).slice(0,2)]}
+  if(t==="reg"){certa=u.reg;erradas=tres(Object.keys(REG).filter(x=>x!==u.reg));par=sorteia(daReg(u.reg).filter(s=>s!==k))}
+  if(t==="viz"){certa=sorteia(TERRA[k]);erradas=tres(SIGLAS.filter(s=>s!==k&&!VIZ[k].includes(s)))}
+  if(t==="lin"){certa=u.lingua;erradas=tres(LINGUAS.filter(x=>x!==u.lingua));par=sorteia(SIGLAS.filter(s=>s!==k&&UF[s].lingua===u.lingua))||null}
+  return {id,certa,par,opcoes:embaralha([certa,...erradas]),uf:["cap","reg","viz","lin"].includes(t)?k:null,erros:[],ganho:null};
+}
+function escolhePergunta(S,j){
+  const e=S.estudo[j], volta=e.voltar.find(v=>e.n-v.n>=4);
+  if(volta){e.voltar=e.voltar.filter(v=>v!==volta);return montaPergunta(volta.id)}
+  const tema=P.temas[e.n%P.temas.length], todas=new Set(S.estudo.flatMap(x=>x?x.usadas:[]));
+  let livres=CATALOGO.filter(c=>c[1]===tema&&!e.usadas.includes(c[0]));
+  if(!livres.length){e.usadas=e.usadas.filter(id=>CATALOGO.find(c=>c[0]===id)?.[1]!==tema);livres=CATALOGO.filter(c=>c[1]===tema)}
+  const novas=livres.filter(c=>!todas.has(c[0])); if(novas.length>5) livres=novas; // quem joga depois não repete a pergunta que acabou de ouvir
+  const w=PESO[S.idades[j]]||PESO[10]; let x=rnd(), n=x<w[0]?1:x<w[0]+w[1]?2:3;
+  const menor=Math.min(...livres.map(c=>Math.abs(c[2]-n)));
+  const id=sorteia(livres.filter(c=>Math.abs(c[2]-n)===menor))[0];
+  e.usadas.push(id); return montaPergunta(id);
+}
+
+/* ===== 3. Regras ===== */
+const PERGUNTAS=2, MAX=6;                      // jogadores são 1 a 6; 0 é neutro
+const todos = S => Array.from({length:S.n},(_,i)=>i+1);
+const dele = (S,j) => SIGLAS.filter(s=>S.dono[s]===j);
+const vivos = S => todos(S).filter(j=>dele(S,j).length);
+const meta = S => P.regras.meta[S.n], rodadas = S => P.regras.rodadas[S.n];
+const ehPC = (S,j) => S.modo==="pc"&&j===2;
+const regioesDe = (S,j) => Object.keys(REG).filter(r=>daReg(r).every(s=>S.dono[s]===j));
+const protegido = (S,s) => S.n>2&&S.dono[s]>0&&dele(S,S.dono[s]).length===1; // com 3 ou mais, ninguém perde o último território: todos jogam até o fim
+const alvosDe = (S,s) => VIZ[s].filter(v=>S.dono[v]!==S.vez&&!protegido(S,v));
+const podeAtacar = (S,s) => S.dono[s]===S.vez&&S.t[s]>1&&alvosDe(S,s).length>0;
+const podeMover = (S,s) => S.dono[s]===S.vez&&S.t[s]>1&&VIZ[s].some(v=>S.dono[v]===S.vez);
+const soma=(S,j)=>dele(S,j).reduce((a,s)=>a+S.t[s],0);
+
+function novaPartida(modo,nomes,idades){
+  const n=nomes.length, fixos=P.regras.neutros, livres=SIGLAS.filter(s=>!(s in fixos)), js=nomes.map((_,i)=>i+1); let dono;
+  do{ dono={}; for(const s in fixos) dono[s]=0; // todos começam com o mesmo tanto; o que sobra fica neutro
+    embaralha(livres).forEach((s,i)=>dono[s]=i<livres.length-livres.length%n?i%n+1:0) }
+  while(js.some(j=>Object.keys(REG).some(r=>daReg(r).every(s=>dono[s]===j)))
+     || js.some(j=>!SIGLAS.some(s=>dono[s]===j&&VIZ[s].some(v=>dono[v]!==j&&dono[v]))));
+  const t={}; for(const s of SIGLAS) t[s]=dono[s]?2:3;
+  const novo=()=>({n:0,certas:0,usadas:[],voltar:[],errou:[]});
+  return {v:2,mapa:P.id,modo,n,jogada:0,nomes:["",...nomes],idades:[0,...idades],dono,t,vez:1,ant:0,rodada:1,fase:"passar",rest:0,ganhos:null,nq:0,q:null,hist:[],sel:null,alvo:null,duelo:null,qtd:1,resumo:[],conquistas:[],vencedor:null,estudo:[null,...js.map(novo)]};
+}
+function comecaTurno(S){
+  const j=S.vez, cheia=Math.max(3,Math.floor(dele(S,j).length/3)), abre=S.rodada===1?P.regras.comeco[S.n][j-1]:undefined, // quem joga antes recebe menos na primeira rodada
+    base=abre??cheia, regs=regioesDe(S,j);
+  S.ganhos={base,regs,perguntas:0}; S.rest=base+regs.reduce((a,r)=>a+REG[r].bonus,0);
+  S.hist=[];S.sel=S.alvo=S.duelo=null;S.conquistas=[];S.nq=0;S.q=null;
+  if(ehPC(S,j)){S.rest+=P.regras.ajudaPC;S.fase="reforco"} else {S.fase="pergunta";S.q=escolhePergunta(S,j)}
+}
+function responde(S,op){
+  const q=S.q,e=S.estudo[S.vez]; if(!q||q.ganho!==null||!q.opcoes.includes(op)) return;
+  if(op===q.certa){ q.ganho=q.erros.length?1:2; }
+  else { if(q.erros.includes(op)) return; q.erros.push(op); if(q.erros.length>1) q.ganho=0; }
+  if(q.ganho!==null){
+    e.n++; if(q.ganho===2) e.certas++; else {e.voltar.push({id:q.id,n:e.n}); if(!e.errou.some(x=>x.id===q.id)) e.errou.push({id:q.id,certa:q.certa,par:q.par})}
+    S.rest+=q.ganho; S.ganhos.perguntas+=q.ganho; S.nq++;
+  }
+}
+function depoisPergunta(S){ if(S.nq<PERGUNTAS) S.q=escolhePergunta(S,S.vez); else {S.q=null;S.fase="reforco"} }
+function coloca(S,s,n=1){ if(S.fase!=="reforco"||S.dono[s]!==S.vez) return; n=Math.min(n,S.rest); if(!n) return; S.t[s]+=n;S.rest-=n;S.hist.push([s,n]);S.sel=s }
+function desfaz(S){ const h=S.hist.pop(); if(h){S.t[h[0]]-=h[1];S.rest+=h[1]} }
+function vaiAtacar(S){ if(S.rest) return; S.fase="ataque";S.sel=S.alvo=S.duelo=null;S.hist=[] }
+function ataca(S){ // uma jogada de dados
+  const {sel:a,alvo:d}=S;
+  if(S.fase!=="ataque"||S.dono[a]!==S.vez||S.dono[d]===S.vez||S.t[a]<2||!alvosDe(S,a).includes(d)) throw new Error("ataque inválido "+a+" "+d);
+  const fa=Math.min(3,S.t[a]-1), fd=Math.min(2,S.t[d]), da=1+Math.floor(rnd()*6), dd=1+Math.floor(rnd()*6), venceu=da+fa>dd+fd;
+  S.t[venceu?d:a]--;
+  S.duelo={a,d,da,dd,fa,fd,venceu,perdas:[venceu?0:1,venceu?1:0]};
+  if(S.t[d]===0){
+    S.dono[d]=S.vez; S.fase="ocupar"; S.qtd=S.t[a]-1; S.conquistas.push(d);
+  }
+}
+function atacaAteOFim(S,parar=()=>false){
+  let p=[0,0],n=0; do{ataca(S);p[0]+=S.duelo.perdas[0];p[1]+=S.duelo.perdas[1];n++}while(S.fase==="ataque"&&S.t[S.sel]>1&&!parar(S));
+  S.duelo.perdas=p;S.duelo.vezes=n;
+}
+function ocupa(S,n){
+  n=Math.max(1,Math.min(S.t[S.sel]-1,n)); S.t[S.sel]-=n; S.t[S.alvo]+=n; S.duelo=null; S.fase="ataque";
+  if(dele(S,S.vez).length>=meta(S)||vivos(S).length<2) return termina(S,S.vez,"meta");
+  S.sel=S.t[S.alvo]>1&&podeAtacar(S,S.alvo)?S.alvo:null; S.alvo=null;
+}
+function vaiMover(S){ S.fase="mover";S.sel=S.alvo=S.duelo=null;S.qtd=1 }
+function move(S,n){ if(S.fase!=="mover"||!VIZ[S.sel].includes(S.alvo)||S.dono[S.sel]!==S.vez||S.dono[S.alvo]!==S.vez||n<1||n>S.t[S.sel]-1) throw new Error("movimento inválido"); S.t[S.sel]-=n;S.t[S.alvo]+=n; passa(S) }
+function ordem(S){ return todos(S).sort((a,b)=>dele(S,b).length-dele(S,a).length||soma(S,b)-soma(S,a)) } // desempate: mais territórios, depois mais tropas
+function passa(S){
+  S.resumo=S.conquistas; S.sel=S.alvo=S.duelo=null; S.ant=S.vez;
+  let p=S.vez, volta=false; do{p=p%S.n+1;if(p===1)volta=true}while(!dele(S,p).length); 
+  if(volta){
+    if(S.rodada>=rodadas(S)){const [a,b]=ordem(S);return termina(S,dele(S,a).length===dele(S,b).length&&soma(S,a)===soma(S,b)?0:a,"rodadas")}
+    S.rodada++;
+  }
+  S.vez=p; S.fase="passar";
+}
+function termina(S,j,como){S.fase="fim";S.vencedor=j;S.como=como;S.sel=S.alvo=null}
+
+/* Porta única das jogadas. Devolve false quando a jogada não cabe naquela hora. */
+function joga(S,a){
+  const f=S.fase, meu=s=>S.dono[s]===S.vez, cansou=()=>{if(S.fase==="ataque"&&S.t[S.sel]<2)S.sel=S.alvo=null}, segue=()=>{if(S.fase==="passar"&&ehPC(S,S.vez))comecaTurno(S)};
+  const pode={
+    turno:()=>f==="passar"&&(comecaTurno(S),1),
+    responde:()=>f==="pergunta"&&(responde(S,a.op),1),
+    seguir:()=>f==="pergunta"&&S.q.ganho!==null&&(depoisPergunta(S),1),
+    coloca:()=>f==="reforco"&&meu(a.s)&&(coloca(S,a.s,a.n||1),1),
+    desfaz:()=>f==="reforco"&&(desfaz(S),1),
+    atacar:()=>f==="reforco"&&!S.rest&&(vaiAtacar(S),1),
+    toca:()=>{ // tocar no mapa ou na lista
+      if(f==="reforco"&&meu(a.s)) return coloca(S,a.s),1;
+      if(f==="ataque"){
+        if(meu(a.s)) return podeAtacar(S,a.s)&&(S.sel=a.s,S.alvo=S.duelo=null,1);
+        return S.sel&&alvosDe(S,S.sel).includes(a.s)&&(S.alvo=a.s,S.duelo=null,1);
+      }
+      if(f==="mover"&&meu(a.s)){
+        if(S.sel&&S.sel!==a.s&&VIZ[S.sel].includes(a.s)&&!S.alvo) return S.alvo=a.s,S.qtd=S.t[S.sel]-1,1;
+        return podeMover(S,a.s)&&(S.sel=a.s,S.alvo=null,1);
+      }
+    },
+    trocar:()=>(f==="ataque"||f==="mover")&&(S.sel=S.alvo=S.duelo=null,1),
+    rolar:()=>f==="ataque"&&S.alvo&&(ataca(S),cansou(),1),
+    ateofim:()=>f==="ataque"&&S.alvo&&(atacaAteOFim(S),cansou(),1),
+    qtd:()=>(f==="ocupar"||f==="mover"&&S.alvo)&&(S.qtd=Math.max(1,Math.min(S.t[S.sel]-1,a.n)),1),
+    ocupar:()=>f==="ocupar"&&(ocupa(S,S.qtd),1),
+    fimataque:()=>f==="ataque"&&(vaiMover(S),1),
+    mover:()=>f==="mover"&&S.alvo&&(move(S,S.qtd),segue(),1),
+    passar:()=>f==="mover"&&(passa(S),segue(),1)
+  }[a.t];
+  if(!pode||!pode()) return false;
+  S.jogada++; return true;
+}
+/* Partida guardada pela versão de dois jogadores: vira partida desta versão, no mesmo ponto. */
+function recupera(x){
+  try{
+    if(!x||x.fase==="fim"||(x.mapa||"brasil")!==P.id||!SIGLAS.every(s=>x.dono[s]>=0&&x.t[s]>0)) return null;
+    if(x.v===2) return x;
+    if(x.v!==1) return null;
+    Object.assign(x,{v:2,mapa:P.id,n:2,jogada:0,ant:x.rodada===1&&x.vez===1?0:3-x.vez}); x.estudo.forEach(e=>{if(e)e.errou=[]});
+    if(x.fase==="pergunta"){ if(x.q.ganho===null) x.q=montaPergunta(x.q.id); else depoisPergunta(x) } else x.q=null;
+    return x;
+  }catch(e){return null}
+}
+
+/* ===== 4. O computador: faz uma ação por vez ===== */
+function valor(S,v){ // quanto vale conquistar v
+  const r=UF[v].reg, l=daReg(r), j=S.vez, d=S.dono[v], meus=l.filter(s=>S.dono[s]===j).length;
+  let x=1+3*meus/l.length; if(meus===l.length-1) x+=REG[r].bonus; if(d) x+=1; if(d&&l.every(s=>S.dono[s]===d)) x+=REG[r].bonus;
+  if(dele(S,j).length===meta(S)-1) x+=20; return x;
+}
+function passoPC(S){
+  const j=S.vez, meus=dele(S,j), borda=meus.filter(s=>alvosDe(S,s).length), front=borda.length?borda:meus.filter(s=>VIZ[s].some(v=>S.dono[v]!==j));
+  if(S.fase==="reforco"){
+    if(!S.rest){vaiAtacar(S);return "reforcou"}
+    const nota=s=>Math.max(...VIZ[s].filter(v=>S.dono[v]!==j).map(v=>valor(S,v)-Math.max(0,S.t[v]-S.t[s])*.5))-Math.max(0,S.t[s]-6)*.8+S.t[s]*.15;
+    coloca(S,front.reduce((a,b)=>nota(b)>nota(a)?b:a),1); return "reforco";
+  }
+  if(S.fase==="ataque"){
+    let m=null;
+    for(const s of front) if(S.t[s]>2) for(const v of alvosDe(S,s)){
+      const sobra=S.t[s]-1-S.t[v]; if(sobra<1&&!(S.t[s]>5)) continue;
+      const n=valor(S,v)+sobra*.4; if(!m||n>m[0]) m=[n,s,v];
+    }
+    if(!m||S.conquistas.length>=P.regras.folegoPC&&dele(S,j).length<meta(S)-2){vaiMover(S);return "parou"}
+    S.sel=m[1];S.alvo=m[2]; atacaAteOFim(S,S=>S.t[S.sel]-1<S.t[S.alvo]||S.t[S.sel]<3); return "atacou";
+  }
+  if(S.fase==="ocupar"){
+    const fica=VIZ[S.sel].some(v=>S.dono[v]!==j), vai=VIZ[S.alvo].some(v=>S.dono[v]!==j), max=S.t[S.sel]-1;
+    ocupa(S,!fica?max:!vai?1:Math.ceil(max*.7)); return "ocupou";
+  }
+  if(S.fase==="mover"){
+    const parado=meus.filter(s=>S.t[s]>1&&!front.includes(s)&&VIZ[s].some(v=>S.dono[v]===j)).sort((a,b)=>S.t[b]-S.t[a])[0];
+    if(parado){ // anda na direção da frente mais perto
+      const dist={};let fila=[...front];fila.forEach(s=>dist[s]=0);
+      while(fila.length){const s=fila.shift();for(const v of VIZ[s])if(S.dono[v]===j&&!(v in dist)){dist[v]=dist[s]+1;fila.push(v)}}
+      const v=VIZ[parado].filter(v=>S.dono[v]===j&&v in dist).sort((a,b)=>dist[a]-dist[b])[0];
+      if(v){S.sel=parado;S.alvo=v;move(S,S.t[parado]-1);return "moveu"}
+    }
+    passa(S);return "passou";
+  }
+}
+
+/* ===== 5. Idiomas. O motor só conhece siglas; aqui elas viram frases. ===== */
+let L="pt";
+const F = () => P.falas[L]||P.falas.pt, tt = s => F().terr[s];
+const nome = s => tt(s).nome, cap = s => tt(s).cap;
+const o = s => IDIOMA[L].com(tt(s)), O = s => {const x=o(s);return x[0].toUpperCase()+x.slice(1)};
+const lista = l => l.length>1?l.slice(0,-1).join(", ")+IDIOMA[L].e+l[l.length-1]:l.join("");
+const n_ = (n,um,varios) => n+" "+(n===1?um:varios);
+const T = n => IDIOMA[L].tropas(n);
+const regiao = r => F().regioes[r][0];
+const muitos = s => /s$/.test(tt(s).art), v_ = (s,um,varios) => muitos(s)?varios:um;
+const de = s => (tt(s).art?"d"+tt(s).art:"de")+" "+nome(s), em = s => (tt(s).art?"n"+tt(s).art:"em")+" "+nome(s);
+const letras = s => nome(s).replace(/[^\p{L}]/gu,"").length;
+const parecido = s => cap(s).includes(nome(s).slice(0,5));
+const IDIOMA={
+pt:{
+  rotulo:"Português", com:t=>(t.art?t.art+" ":"")+t.nome, e:" e ", linguas:{es:"Espanhol",pt:"Português",en:"Inglês",fr:"Francês",nl:"Holandês"},
+  tropas:n=>n_(n,"tropa","tropas"),
+  // perguntas montadas a partir dos dados
+  cap:(k)=>({texto:`Qual é a capital ${de(k)}?`,dica:tt(k).dica,saber:`A capital ${de(k)} é ${cap(k)}.${F().notas[k]?" "+F().notas[k]:""}`}),
+  inv:(k)=>({texto:`${cap(k)} é a capital de qual ${F().toque}?`,dica:`Fica nesta região: ${regiao(UF[k].reg)}.`,saber:`${cap(k)} é a capital ${de(k)}.`}),
+  reg:(k,q)=>({texto:`Em qual região ${v_(k,"fica","ficam")} ${o(k)}?`,dica:`É a mesma região ${de(q.par)}.`,saber:`${O(k)} ${v_(k,"fica","ficam")} nesta região: ${F().regioes[UF[k].reg][1]}.`}),
+  viz:(k,q)=>({texto:`${F().vizinho[0]} ${o(k)}?`,dica:parecido(q.certa)?`O nome começa com ${nome(q.certa)[0]} e tem ${letras(q.certa)} letras.`:`A capital dele é ${cap(q.certa)}.`,
+    saber:`${F().vizinho[TERRA[k].length>1||F().tambemFaz[k]?1:2]} ${de(k)}: ${lista([...TERRA[k].map(o),...(F().tambemFaz[k]?[F().tambemFaz[k]]:[])])}.`}),
+  lin:(k,q)=>{const l=IDIOMA.pt.linguas[UF[k].lingua],mais=maisFalada(k);return {texto:mais?`Qual é a língua mais falada ${em(k)}?`:`Qual destas línguas é oficial ${em(k)}?`,dica:q.par?`É a mesma língua ${de(q.par)}.`:`Começa com a letra ${l[0]}.`,saber:mais?`${O(k)} ${v_(k,"fala","falam")} principalmente ${l.toLowerCase()}.`:`${l} é língua oficial ${em(k)}.`}},
+  // telas
+  rodada:"Rodada", jogador:i=>`Jogador ${i}`, computador:"Computador", neutro:"neutro", dado:n=>`Dado: ${n}`,
+  chamada:()=>`Responda, planeje e conquiste ${P.regras.meta[quantos()]} dos ${SIGLAS.length} ${F().varios} ${F().todos}.`,
+  mesmo:"Quantos jogam neste aparelho?", contraPC:"Contra o computador", nomeIdade:"Nome e idade", digite:"Digite o nome", idade:"Idade", idadeMuda:"A idade muda o nível das perguntas.",
+  retomar:"Continuar a partida guardada", comecar:"Começar a partida", idioma:"Idioma", pelo_mar:"pelo mar",
+  caminho:"O caminho até o mapa-múndi", aqui:"você está aqui", pronto:"pronto", breve:"em breve", dono:n=>`, de ${n}`,
+  passos:{brasil:"Brasil",americas:"Américas",europa:"Europa",africa:"África",asia:"Ásia",oceania:"Oceania",mundo:"Mapa-múndi"},
+  vez:n=>`Vez de ${n}`, passe:n=>`Passe o aparelho para ${n}.`, iniciar:"Começar minha vez",
+  sorteio:(cada,neutros)=>`O mapa foi sorteado: ${cada} ${F().varios} para cada um. ${neutros.length>1?"Começam neutros":"Começa neutro"}: ${lista(neutros.map(o))}.`,
+  menos:n=>n?`Quem joga primeiro ganha só ${T(n)} na primeira vez, mais as das perguntas.`:"Quem joga primeiro ganha só as tropas das perguntas na primeira vez.",
+  conquistou:(n,l)=>`${n} conquistou ${lista(l.map(o))}.`, nada:n=>`${n} não conquistou nada.`, ultimo:()=>`Você só tem 1 ${F().um}. Ele está protegido: ninguém pode atacar.`,
+  vezPC:"Vez do computador", pensando:"O computador está pensando.",
+  narra:{reforcou:()=>"O computador colocou as tropas dele.",venceu:(a,d)=>`Ataque ${de(a)} contra ${o(d)}: conquistou!`,resistiu:(a,d)=>`Ataque ${de(a)} contra ${o(d)}: a defesa resistiu.`,ocupou:s=>`O computador agora tem ${o(s)}.`,parou:()=>"O computador parou de atacar."},
+  pergunta:(i,n)=>`Pergunta ${i} de ${PERGUNTAS}, para ${n}`, quase:"Quase! Uma dica:", certa2:"Certa resposta! Mais 2 tropas.", certa1:"Acertou com a dica! Mais 1 tropa.", errou:c=>`Não foi desta vez. A resposta é ${c}.`,
+  proxima:"Próxima pergunta", porTropas:"Colocar as tropas",
+  coloque:(n,x)=>`${n}, coloque ${T(x)}`, noLugar:"Tropas no lugar!", semTropa:"Desta vez, nenhuma tropa nova", contas:g=>`Pelos ${F().varios}: ${g.base}. Pelas perguntas: ${g.perguntas}.${g.regs.map(r=>` ${regiao(r)}: ${REG[r].bonus}.`).join("")}`,
+  toque1:()=>`Toque em um ${F().toque} seu para colocar 1 tropa.`, todas:(n,s)=>`Colocar as ${n} ${em(s)}`, desfazer:"Desfazer a última", irAtaque:"Ir para o ataque",
+  fimAtaque:"Terminar os ataques", deOnde:"De onde sai o ataque?", toque2:()=>`Toque em um ${F().toque} seu que tenha 2 tropas ou mais.`, ninguem:()=>`Nenhum ${F().toque} seu pode atacar agora.`,
+  quemAtaca:s=>`${O(s)} ${v_(s,"ataca","atacam")} quem?`, outro:()=>`Escolher outro ${F().toque}`, contra:(a,b)=>`${nome(a)} contra ${nome(b)}`,
+  conta:(a,b)=>`Você soma <b>dado + ${a}</b>. A defesa soma <b>dado + ${b}</b>. No empate, ganha a defesa.`, rolar:"Jogar os dados", ateFim:"Atacar até o fim",
+  varias:d=>`Foram ${d.vezes} jogadas. Este é o último dado. O ataque perdeu ${d.perdas[0]} e a defesa perdeu ${d.perdas[1]}.`,
+  agora:s=>`${O(s)} agora ${v_(s,"é","são")} ${tt(s).gen==="f"?"sua":"seu"}${muitos(s)?"s":""}!`, sabia:"Você sabia?", ficha:s=>`Capital: ${cap(s)}. Região: ${regiao(UF[s].reg)}.`, quantasVao:s=>`Quantas tropas vão ${de(s)} para lá?`, mandar:"Mandar as tropas",
+  passarVez:"Passar a vez", querMover:"Quer mover tropas?", comoMover:()=>`Toque em um ${F().toque} seu e depois em outro seu, ligado a ele. Só dá para mover uma vez.`, paraOnde:s=>`${de(s).replace(/^d/,"D")} para onde?`, dePara:(a,b)=>`${de(a).replace(/^d/,"D")} para ${o(b)}`, moverPassar:"Mover e passar a vez",
+  menosUma:"Menos uma", maisUma:"Mais uma",
+  venceu:n=>`${n} venceu!`, empate:"Empate!", chegou:(n,r)=>`Chegou a ${n_(n,F().um,F().varios)} na rodada ${r}.`, fimRodadas:r=>`Fim da rodada ${r}. Ganha quem tem mais ${F().varios}.`, prox:(n,b)=>` Próxima parada: ${n}${b?", em breve":""}.`,
+  certas:(n,c,t)=>`${n}: ${c} de ${t} certas de primeira`, lembrar:"Para lembrar na próxima:", denovo:"Jogar de novo", mudar:"Mudar os jogadores",
+  regioes:"As regiões", regioesBonus:"Regiões e bônus", toqueRegiao:()=>`Toque em uma para ver os ${F().varios} no mapa.`, naoVale:"Não vale tropa.", conta1:n=>n_(n,F().um,F().varios),
+  comoJogar:"Como jogar", sair:"Sair da partida", entendi:"Entendi", sairQ:"Sair desta partida?", apaga:"A partida atual será apagada.", ficar:"Continuar jogando", sairSim:"Sair e começar outra",
+  regras:()=>`<ol><li><b>Responda ${PERGUNTAS} perguntas.</b> Acertou de primeira, ganha 2 tropas. Acertou com a dica, ganha 1.</li>
+    <li><b>Coloque suas tropas</b> no mapa. Além das perguntas, você ganha 1 para cada 3 ${F().varios}, e nunca menos de 3. Na primeira rodada, quem joga antes recebe menos.</li>
+    <li><b>Ataque os vizinhos</b>${MAR.length?", por terra ou pelas linhas brancas pontilhadas, que são os caminhos pelo mar":""}. Cada lado joga um dado e soma as tropas que está usando: até 3 no ataque e até 2 na defesa. O total maior vence, e no empate ganha a defesa. Quem perde fica com 1 tropa a menos.</li>
+    <li><b>Mova tropas</b> uma vez, se quiser, e passe a vez.</li></ol>
+    <p><b>Vence quem chegar primeiro à meta:</b> ${lista(Object.entries(P.regras.meta).map(([n,m])=>`${m} ${F().varios} com ${n} jogadores`))}. O número de rodadas também tem limite, que aparece no alto. Se ninguém chegar lá, ganha quem tiver mais.</p>
+    <p><b>Com 3 jogadores ou mais, ninguém sai do jogo:</b> o último ${F().um} de cada um fica protegido.</p>
+    <p>Quem tem uma região inteira ganha tropas extras em toda rodada: ${lista(Object.keys(REG).map(r=>`${regiao(r)} ${REG[r].bonus}`))}.</p>${F().aviso?`<p>${F().aviso}${MAR.length?" Os caminhos pelo mar foram criados para o jogo.":""}</p>`:""}`
+},
+en:{
+  rotulo:"English", com:t=>(t.art?"the ":"")+t.nome, e:" and ", linguas:{es:"Spanish",pt:"Portuguese",en:"English",fr:"French",nl:"Dutch"},
+  tropas:n=>n_(n,"troop","troops"),
+  cap:(k)=>({texto:`What is the capital of ${o(k)}?`,dica:tt(k).dica,saber:`The capital of ${o(k)} is ${cap(k)}.${F().notas[k]?" "+F().notas[k]:""}`}),
+  inv:(k)=>({texto:`${cap(k)} is the capital of which ${F().toque}?`,dica:`It is in this region: ${regiao(UF[k].reg)}.`,saber:`${cap(k)} is the capital of ${o(k)}.`}),
+  reg:(k,q)=>({texto:`Which region is ${o(k)} in?`,dica:`It is the same region as ${o(q.par)}.`,saber:`${O(k)} is in this region: ${F().regioes[UF[k].reg][1]}.`}),
+  viz:(k,q)=>({texto:`${F().vizinho[0]} ${o(k)}?`,dica:parecido(q.certa)?`The name starts with ${nome(q.certa)[0]} and has ${letras(q.certa)} letters.`:`Its capital is ${cap(q.certa)}.`,
+    saber:`${F().vizinho[TERRA[k].length>1||F().tambemFaz[k]?1:2]} ${o(k)}: ${lista([...TERRA[k].map(o),...(F().tambemFaz[k]?[F().tambemFaz[k]]:[])])}.`}),
+  lin:(k,q)=>{const l=IDIOMA.en.linguas[UF[k].lingua],mais=maisFalada(k);return {texto:mais?`Which language is spoken the most in ${o(k)}?`:`Which of these is an official language in ${o(k)}?`,dica:q.par?`It is the same language as in ${o(q.par)}.`:`It starts with the letter ${l[0]}.`,saber:mais?`Most people in ${o(k)} speak ${l}.`:`${l} is an official language in ${o(k)}.`}},
+  rodada:"Round", jogador:i=>`Player ${i}`, computador:"Computer", neutro:"neutral", dado:n=>`Die: ${n}`,
+  chamada:()=>`Answer, plan and conquer ${P.regras.meta[quantos()]} of the ${SIGLAS.length} ${F().varios} ${F().todos}.`,
+  mesmo:"How many are playing on this device?", contraPC:"Against the computer", nomeIdade:"Name and age", digite:"Type the name", idade:"Age", idadeMuda:"Your age changes how hard the questions are.",
+  retomar:"Continue the saved game", comecar:"Start the game", idioma:"Language", pelo_mar:"by sea",
+  caminho:"The road to the world map", aqui:"you are here", pronto:"ready", breve:"coming soon", dono:n=>`, won by ${n}`,
+  passos:{brasil:"Brazil",americas:"The Americas",europa:"Europe",africa:"Africa",asia:"Asia",oceania:"Oceania",mundo:"World map"},
+  vez:n=>`${n}'s turn`, passe:n=>`Pass the device to ${n}.`, iniciar:"Start my turn",
+  sorteio:(cada,neutros)=>`The map was dealt at random: ${cada} ${F().varios} each. ${lista(neutros.map(o)).replace(/^./,c=>c.toUpperCase())} ${neutros.length>1?"start":"starts"} neutral.`,
+  menos:n=>n?`Whoever plays first gets only ${T(n)} on the first turn, plus the ones from the questions.`:"Whoever plays first gets only the troops from the questions on the first turn.",
+  conquistou:(n,l)=>`${n} conquered ${lista(l.map(o))}.`, nada:n=>`${n} did not conquer anything.`, ultimo:()=>`You have only 1 ${F().um} left. It is protected: no one can attack it.`,
+  vezPC:"Computer's turn", pensando:"The computer is thinking.",
+  narra:{reforcou:()=>"The computer placed its troops.",venceu:(a,d)=>`${O(a)} attacked ${o(d)} and won!`,resistiu:(a,d)=>`${O(a)} attacked ${o(d)}, but the defense held.`,ocupou:s=>`The computer now has ${o(s)}.`,parou:()=>"The computer stopped attacking."},
+  pergunta:(i,n)=>`Question ${i} of ${PERGUNTAS}, for ${n}`, quase:"Almost! Here is a hint:", certa2:"Right! You get 2 troops.", certa1:"Right with the hint! You get 1 troop.", errou:c=>`Not this time. The answer is ${c}.`,
+  proxima:"Next question", porTropas:"Place the troops",
+  coloque:(n,x)=>`${n}, place ${T(x)}`, noLugar:"Troops in place!", semTropa:"No new troops this time", contas:g=>`From ${F().varios}: ${g.base}. From questions: ${g.perguntas}.${g.regs.map(r=>` ${regiao(r)}: ${REG[r].bonus}.`).join("")}`,
+  toque1:()=>`Tap one of your ${F().toques} to place 1 troop.`, todas:(n,s)=>`Place all ${n} in ${o(s)}`, desfazer:"Undo the last one", irAtaque:"Go to the attack",
+  fimAtaque:"Stop attacking", deOnde:"Where does the attack start?", toque2:()=>`Tap one of your ${F().toques} with 2 or more troops.`, ninguem:()=>`None of your ${F().toques} can attack right now.`,
+  quemAtaca:s=>`Who does ${o(s)} attack?`, outro:()=>`Choose another ${F().toque}`, contra:(a,b)=>`${nome(a)} against ${nome(b)}`,
+  conta:(a,b)=>`You add <b>die + ${a}</b>. The defense adds <b>die + ${b}</b>. The defense wins a tie.`, rolar:"Roll the dice", ateFim:"Attack until the end",
+  varias:d=>`There were ${d.vezes} rolls. This is the last one. The attack lost ${d.perdas[0]} and the defense lost ${d.perdas[1]}.`,
+  agora:s=>`${O(s)} is now yours!`, sabia:"Did you know?", ficha:s=>`Capital: ${cap(s)}. Region: ${regiao(UF[s].reg)}.`, quantasVao:s=>`How many troops go there from ${o(s)}?`, mandar:"Send the troops",
+  passarVez:"End my turn", querMover:"Do you want to move troops?", comoMover:()=>`Tap one of your ${F().toques} and then another one of yours connected to it. You can move only once.`, paraOnde:s=>`From ${o(s)} to where?`, dePara:(a,b)=>`From ${o(a)} to ${o(b)}`, moverPassar:"Move and end my turn",
+  menosUma:"One less", maisUma:"One more",
+  venceu:n=>`${n} won!`, empate:"It's a tie!", chegou:(n,r)=>`Reached ${n_(n,F().um,F().varios)} in round ${r}.`, fimRodadas:r=>`End of round ${r}. Whoever has the most ${F().varios} wins.`, prox:(n,b)=>` Next stop: ${n}${b?", coming soon":""}.`,
+  certas:(n,c,t)=>`${n}: ${c} of ${t} right on the first try`, lembrar:"To remember next time:", denovo:"Play again", mudar:"Change the players",
+  regioes:"The regions", regioesBonus:"Regions and bonus", toqueRegiao:()=>`Tap one to see its ${F().varios} on the map.`, naoVale:"It gives no troops.", conta1:n=>n_(n,F().um,F().varios),
+  comoJogar:"How to play", sair:"Leave the game", entendi:"Got it", sairQ:"Leave this game?", apaga:"This game will be erased.", ficar:"Keep playing", sairSim:"Leave and start another",
+  regras:()=>`<ol><li><b>Answer ${PERGUNTAS} questions.</b> Right on the first try gives you 2 troops. Right with the hint gives you 1.</li>
+    <li><b>Place your troops</b> on the map. Besides the questions, you get 1 for every 3 ${F().varios}, and never less than 3. In the first round, whoever plays earlier gets fewer.</li>
+    <li><b>Attack your neighbors</b>${MAR.length?", by land or along the white dotted lines, which are the sea routes":""}. Each side rolls one die and adds the troops it is using: up to 3 to attack and up to 2 to defend. The higher total wins, and the defense wins a tie. The loser has 1 troop less.</li>
+    <li><b>Move troops</b> once, if you want, and end your turn.</li></ol>
+    <p><b>The first to reach the goal wins:</b> ${lista(Object.entries(P.regras.meta).map(([n,m])=>`${m} ${F().varios} with ${n} players`))}. There is also a limit of rounds, shown at the top. If no one gets there, whoever has the most wins.</p>
+    <p><b>With 3 or more players, no one is out:</b> each player's last ${F().um} is protected.</p>
+    <p>Whoever has a whole region gets extra troops every round: ${lista(Object.keys(REG).map(r=>`${regiao(r)} ${REG[r].bonus}`))}.</p>${F().aviso?`<p>${F().aviso}${MAR.length?" The sea routes were made up for the game.":""}</p>`:""}`
+}};
+const maisFalada = k => ["es","pt"].includes(UF[k].lingua)||UF[k].nivel===1;
+const t_ = () => IDIOMA[L];
+function lePergunta(q){ // pergunta do jogo -> texto no idioma deste aparelho
+  const [t,k]=q.id.split(":");
+  const op=x=>t==="b"?(x===0?F().banco[k][1]:F().banco[k][2][x-1]):t==="cap"?cap(x):t==="reg"?F().regioes[x][1]:t==="lin"?IDIOMA[L].linguas[x]:nome(x);
+  const b=t==="b"?{texto:F().banco[k][0],dica:F().banco[k][3],saber:F().banco[k][4]}:IDIOMA[L][t](k,q);
+  return {...b,op,certa:op(q.certa)};
+}
+/* ===== 6. Tela ===== */
+const $ = i => document.getElementById(i);
+const esc = x => String(x).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const CAMPEOES="donos-do-mapa:campeoes", LINGUA="donos-do-mapa:idioma", IDADES=[9,10,11];
+let S=null, conf={modo:"dois",n:2,nomes:[],idades:[]}, regFoco=null, salvo=null, relogio=0, narra="";
+const chave=()=>"donos-do-mapa:"+P.id;
+const le=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const poe=(k,x)=>{try{x?localStorage.setItem(k,JSON.stringify(x)):localStorage.removeItem(k)}catch(e){}};
+const guarda=()=>{if(S){poe(chave(),S.fase!=="fim"?S:null);if(P.id==="brasil")poe("donos-do-mapa-1",null)}};
+const quantos=()=>S?S.n:conf.modo==="pc"?2:conf.n;
+const quem = j => esc(S.nomes[j]);
+const dado = n => {const p={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]}[n];return `<span class="dado" role="img" aria-label="${t_().dado(n)}">${[0,1,2,3,4,5,6,7,8].map(i=>`<i${p.includes(i)?' class="p"':""}></i>`).join("")}</span>`};
+// cada jogador tem uma cor e uma forma: círculo, quadrado, losango, escudo, hexágono e estrela
+const f1=x=>+x.toFixed(1), poli=l=>"M"+l.map(p=>p.map(f1).join(" ")).join("L")+"Z";
+const FORMA=[0,
+  r=>`M${f1(-r)} 0A${f1(r)} ${f1(r)} 0 1 1 ${f1(r)} 0A${f1(r)} ${f1(r)} 0 1 1 ${f1(-r)} 0Z`,
+  r=>poli([[-.94*r,-.94*r],[.94*r,-.94*r],[.94*r,.94*r],[-.94*r,.94*r]]),
+  r=>poli([[0,-1.22*r],[1.22*r,0],[0,1.22*r],[-1.22*r,0]]),
+  r=>poli([[-.95*r,-.95*r],[.95*r,-.95*r],[.95*r,.35*r],[0,1.2*r],[-.95*r,.35*r]]),
+  r=>poli([[-1.18*r,0],[-.6*r,-.98*r],[.6*r,-.98*r],[1.18*r,0],[.6*r,.98*r],[-.6*r,.98*r]]),
+  r=>poli(Array.from({length:16},(_,i)=>{const a=i*Math.PI/8,q=i%2?.93*r:1.2*r;return [q*Math.sin(a),-q*Math.cos(a)]}))];
+const emblema=(j,t=20)=>`<svg class="emb" viewBox="-13 -13 26 26" width="${t}" height="${t}" aria-hidden="true"><path d="${j?FORMA[j](9.5):FORMA[2](8)}" class="e${j}"/></svg>`;
+const barco=(x,y,e)=>`<g class="barco" transform="translate(${x} ${y}) scale(${e})"><path d="M-46 20Q0 44 50 18L44 32Q0 56-40 34Z" fill="#8a4b22"/><path d="M-4 24L-10-62" stroke="#5c3015" stroke-width="5"/><path d="M-10-62Q58-20 46 14L-6 18Q8-24-10-62Z" fill="#fff"/><path d="M-10-62Q20-24 12 16L-6 18Q8-24-10-62Z" fill="#cfe0ea"/><path d="M-74 58q14-12 28 0t28 0 28 0 28 0 28 0" fill="none" stroke="#7fbfe0" stroke-width="5" stroke-linecap="round"/></g>`;
+
+function desenhaMapa(){
+  const M=P.mapa, V=P.vista, rota=([a,b])=>{const d=P.pontos[a+"-"+b]||{},p=d[a]||[UF[a].x,UF[a].y],q=d[b]||[UF[b].x,UF[b].y];return `<path class="rota" data-r="${a}-${b}" d="M${p}L${q}"/>`};
+  P.alturas.forEach((h,i)=>$("jogo").style.setProperty("--h"+i,h));
+  $("mapa").setAttribute("aria-label",F().nome);
+  $("mapa").innerHTML=`<svg viewBox="${V.join(" ")}" id="svg">
+  <g>${Object.values(M.fundo).map(d=>`<path class="viz" d="${d}"/>`).join("")}</g>
+  <g>${Object.entries(P.nomes).map(([k,[x,y,terra]])=>`<text class="pais${terra?" terra":""}" x="${x}" y="${y}">${terra?F().nomes[k]:F().nomes[k].split(" ").map((w,i)=>`<tspan x="${x}" dy="${i?"1em":0}">${w}</tspan>`).join("")}</text>`).join("")}</g>
+  <g>${P.barcos.map(b=>barco(...b)).join("")}</g>
+  <g class="sombra" transform="translate(6 9)">${SIGLAS.map(s=>`<path d="${M.forma[s]}"/>`).join("")}</g>
+  <g id="terras">${SIGLAS.map(s=>`<path class="uf" id="uf${s}" data-uf="${s}" d="${M.forma[s]}"><title>${nome(s)}</title></path>`).join("")}</g>
+  <path class="divisa" d="${M.divisa}"/>
+  <g id="rotas">${MAR.map(rota).join("")}</g>
+  <g>${SIGLAS.filter(s=>UF[s].ponto).map(s=>`<line class="fio" x1="${UF[s].ponto[0]}" y1="${UF[s].ponto[1]}" x2="${UF[s].x}" y2="${UF[s].y}"/><circle class="porto" cx="${UF[s].ponto[0]}" cy="${UF[s].ponto[1]}" r="5"/>`).join("")}</g>
+  <circle class="mira" id="mira" r="0"/>
+  <g id="nomesReg">${P.fichasSempre?"":Object.keys(REG).map(r=>["reg borda","reg"].map(c=>`<text class="${c}" x="${REG[r].pos[0]}" y="${REG[r].pos[1]}">${regiao(r)}</text>`).join("")).join("")}</g>
+  <g id="fichas">${SIGLAS.map(s=>`<g class="ficha" id="f${s}" data-uf="${s}" tabindex="0" role="button" transform="translate(${UF[s].x} ${UF[s].y})"></g>`).join("")}</g></svg>`;
+  $("svg").addEventListener("click",e=>{const s=qualUF(e);if(s)tocou(s)});
+  $("fichas").addEventListener("keydown",e=>{const f=e.target.closest(".ficha");if(f&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tocou(f.dataset.uf)}});
+}
+const escala=()=>{const b=$("mapa").getBoundingClientRect();return Math.min((b.width-12)/P.vista[2],(b.height-12)/P.vista[3])||.5};
+function qualUF(e){ // dedo grande: a ficha mais perto ganha, depois o território tocado
+  const m=$("svg").getScreenCTM?.(), alvo=e.target.closest?.("[data-uf]")?.dataset.uf; if(!m) return alvo;
+  const x=(e.clientX-m.e)/m.a, y=(e.clientY-m.f)/m.d;
+  let p=null,dm=1e9; for(const s of SIGLAS){const d=Math.hypot(UF[s].x-x,UF[s].y-y);if(d<dm){dm=d;p=s}}
+  const px=dm*m.a; return px<=21?p:alvo||(px<=34?p:null);
+}
+const noFoco=s=>P.grupos[regFoco]?P.grupos[regFoco].split(" ").includes(s):regFoco===UF[s].reg;
+function pintaMapa(){
+  const k=escala(), inicio=!S, r=Math.max(P.rMin,Math.min(23,P.raio*k))/k, quieto=!P.fichasSempre&&(inicio||S.fase==="pergunta");
+  document.querySelectorAll(".pais").forEach(e=>e.setAttribute("font-size",Math.max(13/k,17)));
+  document.querySelectorAll(".reg").forEach(e=>{e.setAttribute("font-size",Math.max(15/k,30));if(e.classList.contains("borda"))e.setAttribute("stroke-width",5/k)});
+  $("nomesReg").style.display=inicio&&!regFoco?"":"none";
+  const alvos=!S||!S.sel?[]:S.fase==="ataque"&&!ehPC(S,S.vez)?alvosDe(S,S.sel):S.fase==="mover"&&!S.alvo?VIZ[S.sel].filter(v=>S.dono[v]===S.vez):[];
+  const foco=S?.fase==="pergunta"?S.q?.uf:null, mira=$("mira"), cl=$("mapa").classList;
+  cl.toggle("pequeno",k<.6);cl.toggle("quieto",quieto);cl.toggle("regiao",!!regFoco);cl.toggle("apagado",!!(regFoco||alvos.length||foco));
+  mira.style.display=foco&&quieto?"":"none";
+  if(foco){const c=UF[foco].ponto||[UF[foco].x,UF[foco].y];mira.setAttribute("cx",c[0]);mira.setAttribute("cy",c[1]);mira.setAttribute("r",18/k);mira.setAttribute("stroke-width",5/k)}
+  document.querySelectorAll(".rota").forEach(e=>{const [a,b]=e.dataset.r.split("-");e.classList.toggle("viva",S?.sel===a&&alvos.includes(b)||S?.sel===b&&alvos.includes(a))});
+  for(const s of SIGLAS){
+    const c=[S?.sel===s&&"sel",(alvos.includes(s)||S?.alvo===s)&&"alvo",(regFoco&&noFoco(s)||foco===s)&&"foco"].filter(Boolean).join(" ");
+    $("uf"+s).setAttribute("class",`uf ${inicio?"":"o"+S.dono[s]} ${c}`); $("uf"+s).style.fill=inicio?REG[UF[s].reg].cor:"";
+    const f=$("f"+s), j=S?S.dono[s]:0, n=!S?0:S.fase==="ocupar"&&s===S.alvo?S.qtd:S.fase==="ocupar"&&s===S.sel?S.t[s]-S.qtd:S.t[s]; // na ocupação já mostra como vai ficar
+    f.setAttribute("class",`ficha d${j} ${c}`);
+    f.setAttribute("aria-label",inicio?nome(s):`${nome(s)}, ${T(n)}, ${j?S.nomes[j]:t_().neutro}`);
+    f.innerHTML=`<path class="corpo" d="${FORMA[j||1](r)}" stroke-width="${2.5/k}"/>`+(inicio?`<text y="${r*.33}" font-size="${r*.92}">${tt(s).rotulo}</text>`:`<text y="${-r*.12}" font-size="${r*.68}">${tt(s).rotulo}</text><text class="num" y="${r*.74}" font-size="${r*.95}">${n}</text>`);
+  }
+}
+function pintaPlacar(){
+  $("placar").hidden=!S; if(!S) return; const m=meta(S);
+  $("placar").className=S.n>2?"varios n"+S.n:"";
+  const l=j=>{const n=dele(S,j).length;return `<div class="lado c${j} ${S.vez===j&&S.fase!=="fim"?"vez":""}"><p><span>${quem(j)}</span><b>${emblema(j,S.n>2?15:20)}${n}</b></p><div class="trilha" role="img" aria-label="${quem(j)}: ${n}/${m}"><i style="width:${Math.min(100,n/m*100)}%"></i></div></div>`};
+  const r=`<div id="rodada">${t_().rodada}<b>${S.rodada}/${rodadas(S)}</b></div>`;
+  $("placar").innerHTML=S.n===2?l(1)+r+l(2):r+todos(S).map(l).join("");
+}
+function pintaRegioes(){
+  const X=t_(), membros=l=>`<p class="membros">${lista([...l].sort((a,b)=>nome(a).localeCompare(nome(b),L)).map(s=>`${nome(s)} (${tt(s).rotulo})`))}.</p>`;
+  $("regioes").innerHTML=`<h3>${S?X.regioesBonus:X.regioes}</h3><p class="leve">${X.toqueRegiao()}</p>`+Object.keys(REG).map(r=>`<button id="rg${r}" data-reg="${r}" aria-pressed="${regFoco===r}"><span>${S?"":`<i class="cor" style="background:${REG[r].cor}"></i>`}${regiao(r)}</span><span class="quadros">${S?daReg(r).map(s=>S.dono[s]).sort().map(j=>emblema(j,17)).join(""):X.conta1(daReg(r).length)}</span><b>+${REG[r].bonus}</b></button>${regFoco===r?membros(daReg(r)):""}`).join("")
+   +Object.keys(P.grupos).map(g=>{const l=P.grupos[g].split(" ");return `<button id="rg${g}" data-reg="${g}" aria-pressed="${regFoco===g}"><span>${F().grupos[g][0]}</span><span>${X.conta1(l.length)}</span><b></b></button>${regFoco===g?`<p class="membros">${F().grupos[g][1]} ${X.naoVale}</p>`+membros(l):""}`}).join("");
+}
+const btn=(ac,txt,cls="",at="")=>`<button id="b-${ac}" data-ac="${ac}" class="${cls}" ${at}>${txt}</button>`;
+const passador=(rot,ac)=>`<div class="passo"><button id="b-menos" data-ac="menos" aria-label="${t_().menosUma}">−</button><b>${S.qtd}</b><button id="b-mais" data-ac="mais" aria-label="${t_().maisUma}">+</button></div>${btn(ac,rot,"forte")}`;
+const botoesUF=(l,ac)=>`<div class="lista">${l.map(s=>`<button id="${ac}${s}" data-ac="${ac}" data-s="${s}"><span>${nome(s)}${TERRA[S.sel].includes(s)?"":`<small>${t_().pelo_mar}</small>`}</span><b>${S.dono[s]!==S.vez?emblema(S.dono[s],15):""}${S.t[s]}</b></button>`).join("")}</div>`;
+function dueloHTML(){
+  const d=S.duelo; if(!d) return "";
+  return `<div class="duelo"><div class="${d.venceu?"ganhou":""}">${nome(d.a)}<p>${dado(d.da)} + ${d.fa}</p><strong>${d.da+d.fa}</strong></div><div class="${d.venceu?"":"ganhou"}">${nome(d.d)}<p>${dado(d.dd)} + ${d.fd}</p><strong>${d.dd+d.fd}</strong></div></div>${d.vezes>1?`<p class="leve">${t_().varias(d)}</p>`:""}`;
+}
+const passoAqui=()=>CAMINHO?CAMINHO.findIndex(c=>c.id===P.id):-1;
+function caminhoHTML(){
+  if(!CAMINHO) return "";
+  const X=t_(), aqui=passoAqui(), camp=le(CAMPEOES)||{};
+  return `<h3>${X.caminho}</h3><ol id="caminho">${CAMINHO.map((c,i)=>{
+    const n=X.passos[c.id], dono=typeof camp[c.id]==="string"?X.dono(esc(camp[c.id])):"";
+    if(i===aqui) return `<li class="aqui" aria-current="step">${n}${dono||": "+X.aqui}</li>`;
+    if(PACOTES[c.id]) return `<li style="border:0;padding:0"><button data-ac="viaja" data-id="${c.id}">${n}${dono}</button></li>`;
+    return c.pronto?`<li class="pronto">${n}: ${X.pronto}</li>`:`<li>${n}: ${X.breve}</li>`;
+  }).join("")}</ol>`;
+}
+function telaInicio(){
+  const X=t_(), n=quantos(), so=conf.modo==="pc", liga=Object.keys(P.falas);
+  const j=i=>{const v=so?X.jogador(1):X.jogador(i+1);return `<div class="jogador c${i+1}">${emblema(i+1,26)}<input id="nome${i}" maxlength="14" autocomplete="off" aria-label="${v}: ${X.digite}" value="${esc(conf.nomes[i]||"")}" placeholder="${v}"><div class="idades" role="group" aria-label="${v}: ${X.idade}">${IDADES.map(a=>`<button type="button" class="opcao" id="id${i}-${a}" data-ac="idade" data-i="${i}" data-a="${a}" aria-pressed="${(conf.idades[i]||10)===a}">${a}</button>`).join("")}</div></div>`};
+  return `${liga.length>1?`<div class="dupla idioma" role="group" aria-label="${X.idioma}">${liga.map(l=>`<button id="l-${l}" data-ac="idioma" data-l="${l}" lang="${l}" class="opcao" aria-pressed="${L===l}">${IDIOMA[l].rotulo}</button>`).join("")}</div>`:""}
+  <h1>${F().titulo}</h1><p>${X.chamada()}</p>
+  ${salvo?btn("retomar",X.retomar,"forte"):""}
+  <h3>${X.mesmo}</h3><div class="numeros" role="group" aria-label="${X.mesmo}">${[2,3,4,5,6].map(q=>`<button id="n${q}" data-ac="quantos" data-n="${q}" class="opcao" aria-pressed="${!so&&conf.n===q}">${q}</button>`).join("")}</div>
+  ${btn("pc",X.contraPC,"opcao",`aria-pressed="${so}"`)}
+  <h3>${X.nomeIdade}</h3>${Array.from({length:so?1:n},(_,i)=>j(i)).join("")}<p class="leve">${X.idadeMuda}</p>
+  ${btn("comecar",X.comecar,salvo?"":"forte")}${caminhoHTML()}`;
+}
+function telaAcao(){
+  const X=t_(), j=S.vez, eu=quem(j), fala=x=>esc(x);
+  if(S.fase==="passar"){
+    const r=S.resumo, prim=!S.ant, neutros=SIGLAS.filter(s=>!S.dono[s]), n1=P.regras.comeco[S.n][0];
+    const abre=prim?`<p>${X.sorteio(dele(S,1).length,neutros)} ${X.menos(n1)}</p>${F().aviso?`<p class="saber">${F().aviso}</p>`:""}`:`<p>${r.length?X.conquistou(quem(S.ant),r):X.nada(quem(S.ant))}</p>`;
+    return `<h2>${X.vez(eu)}</h2>${S.modo!=="pc"&&!prim?`<p>${X.passe(eu)}</p>`:""}${abre}${S.n>2&&dele(S,j).length===1?`<p class="dica">${X.ultimo()}</p>`:""}${btn("turno",X.iniciar,"forte")}`;
+  }
+  if(ehPC(S,j)&&S.fase!=="fim") return `<h2>${X.vezPC}</h2><p>${narra||X.pensando}</p>${dueloHTML()}`;
+  if(S.fase==="pergunta"){
+    const q=S.q, Q=lePergunta(q), fim=q.ganho!==null;
+    return `<h2>${fala(Q.texto)}</h2><p class="leve">${X.pergunta(S.nq+(fim?0:1),eu)}</p>
+    <div class="dupla">${q.opcoes.map((x,i)=>`<button id="op${i}" data-ac="resp" data-i="${i}" class="${fim&&x===q.certa?"certa":q.erros.includes(x)?"errada":""}" ${fim||q.erros.includes(x)?"disabled":""}>${fala(Q.op(x))}</button>`).join("")}</div>
+    ${!fim&&q.erros.length?`<p class="dica"><b>${X.quase}</b> ${fala(Q.dica)}</p>`:""}
+    ${fim?`<p class="saber"><b>${q.ganho===2?X.certa2:q.ganho===1?X.certa1:X.errou(fala(Q.certa))}</b> ${fala(Q.saber)}</p>${btn("seguir",S.nq<PERGUNTAS?X.proxima:X.porTropas,"forte")}`:""}`;
+  }
+  if(S.fase==="reforco") return `<h2>${S.rest?X.coloque(eu,S.rest):S.hist.length?X.noLugar:X.semTropa}</h2>
+    <p class="leve">${X.contas(S.ganhos)}</p>${S.rest?`<p>${X.toque1()}</p>`:""}
+    ${S.rest>1&&S.sel?btn("todas",X.todas(S.rest,S.sel)):""}${S.hist.length?btn("desfazer",X.desfazer):""}${S.rest?"":btn("atacar",X.irAtaque,"forte")}`;
+  if(S.fase==="ataque"){
+    const fim=btn("fimataque",X.fimAtaque,S.sel?"":"forte"), troca=btn("trocar",X.outro());
+    if(!S.sel) return `<h2>${X.deOnde}</h2>${dueloHTML()}<p>${dele(S,j).some(s=>podeAtacar(S,s))?X.toque2():X.ninguem()}</p>${fim}`;
+    if(!S.alvo) return `<h2>${X.quemAtaca(S.sel)}</h2>${dueloHTML()}${botoesUF(alvosDe(S,S.sel),"alvo")}${troca}${fim}`;
+    return `<h2>${X.contra(S.sel,S.alvo)}</h2>${dueloHTML()}<p>${X.conta(Math.min(3,S.t[S.sel]-1),Math.min(2,S.t[S.alvo]))}</p>
+    ${btn("rolar",X.rolar,"forte")}${S.t[S.sel]>2?btn("ateofim",X.ateFim):""}${troca}${fim}`;
+  }
+  if(S.fase==="ocupar"){
+    const s=S.alvo;
+    return `<h2>${X.agora(s)}</h2>${dueloHTML()}<p class="saber"><b>${X.sabia}</b> ${fala(tt(s).curioso)} <br>${X.ficha(s)}</p><p>${X.quantasVao(S.sel)}</p>${passador(X.mandar,"ocupar")}`;
+  }
+  if(S.fase==="mover"){
+    const passar=btn("passar",X.passarVez,S.alvo?"":"forte"), troca=btn("trocar",X.outro());
+    if(!S.sel) return `<h2>${X.querMover}</h2><p>${X.comoMover()}</p>${passar}`;
+    if(!S.alvo) return `<h2>${X.paraOnde(S.sel)}</h2>${botoesUF(VIZ[S.sel].filter(v=>S.dono[v]===j),"dest")}${troca}${passar}`;
+    return `<h2>${X.dePara(S.sel,S.alvo)}</h2>${passador(X.moverPassar,"mover")}${troca}`;
+  }
+  // fim
+  const v=S.vencedor, prox=CAMINHO?.[passoAqui()+1], pos=ordem(S);
+  const pl=i=>{const e=S.estudo[i];return `<h3>${X.certas(quem(i),e.certas,e.n)}</h3>${e.errou.length?`<p class="leve">${X.lembrar}</p><ul class="estudo">${e.errou.slice(S.n>2?-3:-6).map(x=>{const Q=lePergunta({...x,opcoes:[]});return `<li>${fala(Q.texto)} <b>${fala(Q.certa)}</b></li>`}).join("")}</ul>`:""}`};
+  return `<h1>${v?X.venceu(quem(v)):X.empate}</h1><p>${S.como==="meta"?X.chegou(dele(S,v).length,S.rodada):X.fimRodadas(S.rodada)}${prox?X.prox(X.passos[prox.id],!PACOTES[prox.id]):""}</p>
+  <ol class="podio">${pos.map(i=>`<li>${emblema(i,22)}<span>${quem(i)}</span><b>${X.conta1(dele(S,i).length)}</b></li>`).join("")}</ol>${btn("denovo",X.denovo,"forte")}${btn("mudar",X.mudar)}${pos.filter(i=>!ehPC(S,i)).map(pl).join("")}`;
+}
+function pintaTextos(){ // o que não muda de tela para tela
+  const X=t_(); document.documentElement.lang=L==="pt"?"pt-BR":L;
+  $("tregras").textContent=X.comoJogar; $("textoRegras").innerHTML=X.regras(); $("fecharRegras").textContent=X.entendi;
+  $("tsair").textContent=X.sairQ; $("psair").textContent=X.apaga; $("ficar").textContent=X.ficar; $("sairSim").textContent=X.sairSim;
+}
+let telaAntes="";
+function pinta(){
+  const foco=document.activeElement?.id, X=t_(), cor=S?(S.fase==="fim"?S.vencedor||1:S.vez):1;
+  document.body.className="v"+cor;
+  $("jogo").className=!S?"inicio":S.fase==="pergunta"?"estuda":"";
+  $("acao").innerHTML=S?telaAcao():telaInicio();
+  $("rodape").innerHTML=btn("regras",X.comoJogar)+(S&&S.fase!=="fim"?btn("sair",X.sair):"");
+  if(S?.fase==="fim"&&S.vencedor&&!ehPC(S,S.vencedor)&&!S.anotado){S.anotado=true;poe(CAMPEOES,{...(le(CAMPEOES)||{}),[P.id]:S.nomes[S.vencedor]})}
+  pintaPlacar();pintaRegioes();pintaMapa();guarda();
+  const tela=S?S.fase+S.vez+S.nq:"inicio"; if(tela!==telaAntes){telaAntes=tela;$("painel").scrollTop=0}
+  if(foco&&$(foco)&&!$(foco).disabled) $(foco).focus({preventScroll:true});
+}
+function tocou(s){ if(!S||ehPC(S,S.vez)) return; regFoco=null; joga(S,{t:"toca",s}); pinta() }
+function rodaPC(){
+  clearTimeout(relogio); if(!S||!ehPC(S,S.vez)||S.fase==="passar"||S.fase==="fim") return;
+  relogio=setTimeout(()=>{
+    let r; const X=t_().narra, a=S.fase==="ocupar"?S.alvo:null;
+    if(S.fase==="reforco"){do r=passoPC(S);while(r==="reforco");narra=X.reforcou()}
+    else{
+      r=passoPC(S);
+      if(r==="atacou") narra=S.fase==="ocupar"?X.venceu(S.duelo.a,S.duelo.d):X.resistiu(S.duelo.a,S.duelo.d);
+      if(r==="ocupou") narra=X.ocupou(a);
+      if(r==="parou") narra=X.parou();
+    }
+    S.jogada++; pinta(); rodaPC();
+  },S.duelo&&S.fase!=="reforco"?1700:900);
+}
+const faz=(a)=>{narra="";joga(S,a);rodaPC()};
+const ACOES={
+  idioma(b){leCampos();L=b.dataset.l;poe(LINGUA,L);desenhaMapa();pintaTextos()},
+  quantos(b){leCampos();conf.modo="dois";conf.n=+b.dataset.n}, pc(){leCampos();conf.modo="pc"},
+  idade(b){leCampos();conf.idades[+b.dataset.i]=+b.dataset.a},
+  comecar(){leCampos();const n=conf.modo==="pc"?1:conf.n,q=Array.from({length:n},(_,i)=>(conf.nomes[i]||"").trim()||t_().jogador(i+1)),id=q.map((_,i)=>conf.idades[i]||10);if(conf.modo==="pc"){q.push(t_().computador);id.push(10)}S=novaPartida(conf.modo,q,id);salvo=null},
+  retomar(){S=salvo;salvo=null;rodaPC()},
+  turno(){faz({t:"turno"})}, resp(b){faz({t:"responde",op:S.q.opcoes[+b.dataset.i]})}, seguir(){faz({t:"seguir"})},
+  todas(){faz({t:"coloca",s:S.sel,n:S.rest})}, desfazer(){faz({t:"desfaz"})}, atacar(){faz({t:"atacar"})},
+  alvo(b){faz({t:"toca",s:b.dataset.s})}, dest(b){faz({t:"toca",s:b.dataset.s})}, trocar(){faz({t:"trocar"})},
+  rolar(){faz({t:"rolar"})}, ateofim(){faz({t:"ateofim"})},
+  menos(){faz({t:"qtd",n:S.qtd-1})}, mais(){faz({t:"qtd",n:S.qtd+1})}, ocupar(){faz({t:"ocupar"})}, fimataque(){faz({t:"fimataque"})},
+  mover(){faz({t:"mover"})}, passar(){faz({t:"passar"})},
+  regras(){$("regras").showModal?.()}, sair(){$("sair").showModal?.()},
+  denovo(){S=novaPartida(S.modo,S.nomes.slice(1),S.idades.slice(1))}, mudar(){deVolta();S=null},
+  viaja(b){leCampos();abre(b.dataset.id)}
+};
+function deVolta(){conf={modo:S.modo,n:S.modo==="pc"?conf.n:S.n,nomes:S.nomes.slice(1),idades:S.idades.slice(1)};if(S.modo==="pc")conf.nomes.length=1}
+function leCampos(){for(let i=0;i<MAX;i++)if($("nome"+i))conf.nomes[i]=$("nome"+i).value}
+$("painel").addEventListener("click",e=>{
+  const g=e.target.closest("[data-reg]"); if(g){leCampos();regFoco=regFoco===g.dataset.reg?null:g.dataset.reg;return pinta()}
+  const b=e.target.closest("[data-ac]"); if(!b||b.disabled) return; regFoco=null; ACOES[b.dataset.ac](b); pinta();
+});
+$("fecharRegras").onclick=()=>$("regras").close();
+$("ficar").onclick=()=>$("sair").close();
+$("sairSim").onclick=()=>{$("sair").close();clearTimeout(relogio);if(S){poe(chave(),null);deVolta()}S=null;pinta()};
+function abre(id){ // troca de mapa: carrega o pacote e recomeça a tela
+  clearTimeout(relogio); carrega(PACOTES[id]); S=null; regFoco=null;
+  salvo=recupera(le(chave())||(id==="brasil"?le("donos-do-mapa-1"):null));
+  desenhaMapa();pintaTextos();pinta();
+}
+function inicia(d){
+  const c=d?.conf; if(c) conf={modo:c.modo==="pc"?"pc":"dois",n:c.n>=2&&c.n<=MAX?c.n:2,nomes:c.nomes||[],idades:c.idades||[]};
+  const id=PACOTES[d?.mapa]?d.mapa:Object.keys(PACOTES)[0], l=d?.L||le(LINGUA); if(PACOTES[id].falas[l]) L=l;
+  abre(id);
+  const x=recupera(d?.S); if(x){S=x;salvo=null;pinta();rodaPC()}
+  if(self.ResizeObserver){const ro=new ResizeObserver(pintaMapa);ro.observe($("mapa"))}
+}
+const hot=self.claude?.hot; // só existe na página de teste; no aplicativo é ignorado
+hot?.snapshot?.(()=>{leCampos();return {S,conf,mapa:P.id,L}});
+hot?.ready?hot.ready(inicia):inicia(hot?.data??{});
+}
+</script>
+</body>
+</html>
