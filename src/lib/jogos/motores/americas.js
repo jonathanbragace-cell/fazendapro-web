@@ -1,6 +1,6 @@
 /* eslint-disable */
 // GERADO por scripts/jogos/gerar.mjs a partir de jogos-originais/americas.html
-// (sha256 9aad98628d022b3b1180030a7f09ef7a273eb4c2d2906e5a5bd77580f4842bcd). Não edite à mão: rode o gerador.
+// (sha256 a58e60eec31abb528bc801605f524849b92ad8be1804fc41f698ec1bde7047dc). Não edite à mão: rode o gerador.
 // Seções 1 a 3 do jogo, copiadas sem mudança: dados, perguntas e regras.
 export default function criaMotor() {
 "use strict";
@@ -24,15 +24,18 @@ terra:"ARG-BOL ARG-BRA ARG-CHL ARG-PRY ARG-URY BLZ-GTM BLZ-MEX BOL-BRA BOL-CHL B
 mar:"BHS-USA BHS-CUB CUB-USA CUB-MEX CUB-JAM CUB-HTI HTI-JAM HND-JAM DOM-KNA ATG-KNA ATG-DMA DMA-LCA BRB-LCA LCA-VCT BRB-VCT GRD-VCT GRD-TTO TTO-VEN",
 pontos:{"BHS-USA":{USA:[322,300]},"CUB-USA":{USA:[318,322]},"CUB-MEX":{MEX:[228,386]},"CUB-HTI":{CUB:[414,400],HTI:[437,416]}},
 grupos:{latina:"MEX GTM SLV HND NIC CRI PAN CUB HTI DOM COL VEN ECU PER BOL PRY CHL ARG URY BRA"},
-nomes:{pacifico:[112,745],atlantico:[670,105],groenlandia:[560,40]},
-barcos:[[95,880,1],[690,225,0.7]],
+nomes:{pacifico:[112,745],atlantico:[690,72],groenlandia:[560,40]},
+barcos:[[95,880,1],[738,205,0.55]],
 fichasSempre:false,
-/* regiões: bônus, cor na abertura e posição do nome */
+/* divisa entre regiões (México e América Central, Panamá e Colômbia) e área do Caribe */
+divisaReg:"M198.2 440.8L176.2 441.4L175.2 449.8L170.4 449.8L174.8 455.5L177.7 457.9L178.3 460.8L180.7 462.6L180 467.5L165 467.4L159 478.5L158.7 479.7L160 482.2L158.5 486L158.7 487.9L157.7 490M210.3 430.4L207.3 430.9L206.3 433.3L202.9 438.3L201.7 439.1L198.8 438.4L198.2 440.8M376.7 591.6L375 594.1L376.1 595.1L379.1 601.6L376.6 603.7L376.5 605.6L372.6 608.1L370.4 605.9L370.1 608.4L368.7 609.8L367.4 612.9",
+area:"M352 322L420 232L520 262L600 262L712 262L788 372L790 530L724 612L540 604L432 520L352 480Z",
+/* regiões: bônus, cor na abertura, posição do nome e da placa na partida */
 regioes:{
-S:{bonus:5,cor:"#3fae6b",pos:[560,745]},
-CB:{bonus:6,cor:"#e6507f",pos:[545,350]},
-C:{bonus:4,cor:"#ffb52e",pos:[120,560]},
-N:{bonus:3,cor:"#7d8bea",pos:[245,215]}},
+S:{bonus:5,cor:"#3fae6b",pos:[560,745],placa:[708,842]},
+CB:{bonus:6,cor:"#e6507f",pos:[545,350],placa:[590,262]},
+C:{bonus:4,cor:"#ffb52e",pos:[120,560],placa:[76,640]},
+N:{bonus:3,cor:"#7d8bea",pos:[245,215],placa:[600,176]}},
 /* territórios: região, ficha x e y, ponto no mapa (se a ficha fica fora), nível e língua */
 territorios:{
 ARG:{reg:"S",x:445,y:925,ponto:0,nivel:1,lingua:"es"},

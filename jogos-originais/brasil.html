@@ -35,11 +35,15 @@ body{margin:0;background:var(--mar);color:var(--noite);color-scheme:light;font:5
 @media(max-width:480px){.n5 .lado p span,.n6 .lado p span{font-size:12px}.n6 .lado,.n5 .lado{padding-inline:2px}}
 #mapa{flex:1 1 0;min-height:0;position:relative;overflow:hidden;background:linear-gradient(#0b689f,#084d7b)}
 #mapa svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);overflow:visible;cursor:pointer}
-.viz{fill:var(--mar2);stroke:var(--mar);stroke-width:1.5}
+.viz{fill:#1f70a0;stroke:var(--mar);stroke-width:1.5}
 .pais{fill:#c4e2f2;font-weight:700;text-anchor:middle;pointer-events:none}
-.uf{stroke:#fff;stroke-width:1.6;stroke-linejoin:round;transition:fill .35s,opacity .25s}
+.uf{stroke:#fff;stroke-width:1.5;stroke-linejoin:round;transition:fill .35s,opacity .25s}
 .o0{fill:var(--p0)}.o1{fill:var(--p1)}.o2{fill:var(--p2)}.o3{fill:var(--p3)}.o4{fill:var(--p4)}.o5{fill:var(--p5)}.o6{fill:var(--p6)}
-.divisa{fill:none;stroke:var(--noite);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.contorno{fill:#fff;stroke:#fff;stroke-width:7;stroke-linejoin:round;pointer-events:none}
+.divisa{fill:none;stroke:#064a73;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.divisa.beira{stroke:#fff;stroke-width:16}
+.placa{pointer-events:none}.placa rect{fill:#fff;stroke:var(--noite)}.placa text{fill:var(--noite);text-anchor:middle;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+#mapa.regiao .placa:not(.foco){opacity:.35}
 .pequeno .terra{display:none}
 .lista .emb{margin-right:6px}
 #mapa.quieto .fio,#mapa.quieto .rota,#mapa.quieto .ficha,#mapa.quieto .porto{display:none}
@@ -195,15 +199,15 @@ mar:"",
 pontos:{},
 grupos:{},
 nomes:{peru:[20,400,1],bolivia:[215,455,1],paraguai:[330,612,1],argentina:[245,735,1],uruguai:[345,800,1],colombia:[70,75,1],venezuela:[165,-8,1],atlantico:[700,765]},
-barcos:[[845,640,1]],
+barcos:[[850,715,.9]],
 fichasSempre:true,
 /* regiões: bônus, cor na abertura e posição do nome */
 regioes:{
-NE:{bonus:5,cor:"#ffb52e",pos:[0,0]},
-N:{bonus:4,cor:"#3fae6b",pos:[0,0]},
-CO:{bonus:3,cor:"#f2784b",pos:[0,0]},
-SE:{bonus:2,cor:"#e6507f",pos:[0,0]},
-S:{bonus:1,cor:"#7d8bea",pos:[0,0]}},
+NE:{bonus:5,cor:"#ffb52e",pos:[640,88]},
+N:{bonus:4,cor:"#3fae6b",pos:[362,20]},
+CO:{bonus:3,cor:"#f2784b",pos:[165,512]},
+SE:{bonus:2,cor:"#e6507f",pos:[815,608]},
+S:{bonus:1,cor:"#7d8bea",pos:[270,668]}},
 /* territórios: região, ficha x e y, ponto no mapa (se a ficha fica fora), nível e língua */
 territorios:{
 AC:{reg:"N",x:75,y:305,ponto:0,nivel:2,lingua:""},
@@ -895,12 +899,14 @@ function desenhaMapa(){
   <g>${Object.entries(P.nomes).map(([k,[x,y,terra]])=>`<text class="pais${terra?" terra":""}" x="${x}" y="${y}">${terra?F().nomes[k]:F().nomes[k].split(" ").map((w,i)=>`<tspan x="${x}" dy="${i?"1em":0}">${w}</tspan>`).join("")}</text>`).join("")}</g>
   <g>${P.barcos.map(b=>barco(...b)).join("")}</g>
   <g class="sombra" transform="translate(6 9)">${SIGLAS.map(s=>`<path d="${M.forma[s]}"/>`).join("")}</g>
+  <g class="contorno">${SIGLAS.map(s=>`<path d="${M.forma[s]}"/>`).join("")}</g>
   <g id="terras">${SIGLAS.map(s=>`<path class="uf" id="uf${s}" data-uf="${s}" d="${M.forma[s]}"><title>${nome(s)}</title></path>`).join("")}</g>
-  <path class="divisa" d="${M.divisa}"/>
+  <path class="divisa beira" d="${M.divisa}"/><path class="divisa" d="${M.divisa}"/>
   <g id="rotas">${MAR.map(rota).join("")}</g>
   <g>${SIGLAS.filter(s=>UF[s].ponto).map(s=>`<line class="fio" x1="${UF[s].ponto[0]}" y1="${UF[s].ponto[1]}" x2="${UF[s].x}" y2="${UF[s].y}"/><circle class="porto" cx="${UF[s].ponto[0]}" cy="${UF[s].ponto[1]}" r="5"/>`).join("")}</g>
   <circle class="mira" id="mira" r="0"/>
   <g id="nomesReg">${P.fichasSempre?"":Object.keys(REG).map(r=>["reg borda","reg"].map(c=>`<text class="${c}" x="${REG[r].pos[0]}" y="${REG[r].pos[1]}">${regiao(r)}</text>`).join("")).join("")}</g>
+  <g id="placas">${P.fichasSempre?Object.keys(REG).map(r=>`<g class="placa" id="pl${r}" transform="translate(${REG[r].pos})"><rect/><text>${regiao(r)}</text></g>`).join(""):""}</g>
   <g id="fichas">${SIGLAS.map(s=>`<g class="ficha" id="f${s}" data-uf="${s}" tabindex="0" role="button" transform="translate(${UF[s].x} ${UF[s].y})"></g>`).join("")}</g></svg>`;
   $("svg").addEventListener("click",e=>{const s=qualUF(e);if(s)tocou(s)});
   $("fichas").addEventListener("keydown",e=>{const f=e.target.closest(".ficha");if(f&&(e.key==="Enter"||e.key===" ")){e.preventDefault();tocou(f.dataset.uf)}});
@@ -917,6 +923,10 @@ function pintaMapa(){
   const k=escala(), inicio=!S, r=Math.max(P.rMin,Math.min(23,P.raio*k))/k, quieto=!P.fichasSempre&&(inicio||S.fase==="pergunta");
   document.querySelectorAll(".pais").forEach(e=>e.setAttribute("font-size",Math.max(13/k,17)));
   document.querySelectorAll(".reg").forEach(e=>{e.setAttribute("font-size",Math.max(15/k,30));if(e.classList.contains("borda"))e.setAttribute("stroke-width",5/k)});
+  $("placas").style.display=S?.fase==="pergunta"?"none":""; // na pergunta o nome da região seria cola
+  document.querySelectorAll(".placa").forEach(e=>{const f=Math.max(12.5/k,21),q=e.querySelector("rect"),x=e.querySelector("text"),h=f*1.55; // placa do tamanho do nome
+    e.classList.toggle("foco",e.id==="pl"+regFoco);x.setAttribute("font-size",f);x.setAttribute("y",f*.35);const w=x.getComputedTextLength()+f*1.1;
+    for(const [a,v] of [["x",-w/2],["y",-h/2],["width",w],["height",h],["rx",h/2],["stroke-width",2/k]]) q.setAttribute(a,v)});
   $("nomesReg").style.display=inicio&&!regFoco?"":"none";
   const alvos=!S||!S.sel?[]:S.fase==="ataque"&&!ehPC(S,S.vez)?alvosDe(S,S.sel):S.fase==="mover"&&!S.alvo?VIZ[S.sel].filter(v=>S.dono[v]===S.vez):[];
   const foco=S?.fase==="pergunta"?S.q?.uf:null, mira=$("mira"), cl=$("mapa").classList;

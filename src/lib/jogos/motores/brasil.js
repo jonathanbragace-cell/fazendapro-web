@@ -1,6 +1,6 @@
 /* eslint-disable */
 // GERADO por scripts/jogos/gerar.mjs a partir de jogos-originais/brasil.html
-// (sha256 a8198fda9b55a1722ec4564bf4cd32a5adc677460053797f569ac4cbb3e7771a). Não edite à mão: rode o gerador.
+// (sha256 86e625356f23431a832dd87589010c2271e03c7972665bd95eb1de6faee9a426). Não edite à mão: rode o gerador.
 // Seções 1 a 3 do jogo, copiadas sem mudança: dados, perguntas e regras.
 export default function criaMotor() {
 "use strict";
@@ -25,15 +25,15 @@ mar:"",
 pontos:{},
 grupos:{},
 nomes:{peru:[20,400,1],bolivia:[215,455,1],paraguai:[330,612,1],argentina:[245,735,1],uruguai:[345,800,1],colombia:[70,75,1],venezuela:[165,-8,1],atlantico:[700,765]},
-barcos:[[845,640,1]],
+barcos:[[850,715,.9]],
 fichasSempre:true,
 /* regiões: bônus, cor na abertura e posição do nome */
 regioes:{
-NE:{bonus:5,cor:"#ffb52e",pos:[0,0]},
-N:{bonus:4,cor:"#3fae6b",pos:[0,0]},
-CO:{bonus:3,cor:"#f2784b",pos:[0,0]},
-SE:{bonus:2,cor:"#e6507f",pos:[0,0]},
-S:{bonus:1,cor:"#7d8bea",pos:[0,0]}},
+NE:{bonus:5,cor:"#ffb52e",pos:[640,88]},
+N:{bonus:4,cor:"#3fae6b",pos:[362,20]},
+CO:{bonus:3,cor:"#f2784b",pos:[165,512]},
+SE:{bonus:2,cor:"#e6507f",pos:[815,608]},
+S:{bonus:1,cor:"#7d8bea",pos:[270,668]}},
 /* territórios: região, ficha x e y, ponto no mapa (se a ficha fica fora), nível e língua */
 territorios:{
 AC:{reg:"N",x:75,y:305,ponto:0,nivel:2,lingua:""},
